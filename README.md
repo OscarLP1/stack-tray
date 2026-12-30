@@ -25,11 +25,11 @@ Untangle invisible `node.exe` / `python.exe` processes into **AI Agents, MCP ser
 
 When coding with AI agents (Claude Code, OpenCode, Cursor, Codex, Ollama, LM Studio) and MCP servers, your Task Manager quickly turns into a wall of 15 identical `node.exe` and `python.exe` entries eating gigabytes of RAM and holding orphaned dev ports.
 
-**StackTray** sits silently in your system tray (or menu bar) in a **3.71 MB native binary** and gives you an instant, Raycast-style control panel:
+**StackTray** sits silently in your system tray (or menu bar) in a **3.75 MB native binary** and gives you an instant, Apple-inspired control panel:
 
 | Metric | Typical Electron Monitor | StackTray (Rust + Tauri v2) |
 | :--- | :--- | :--- |
-| **Binary size (Windows x64)** | ~140–220 MB | **3.71 MB** (LTO + stripped) |
+| **Binary size (Windows x64)** | ~140–220 MB | **3.75 MB** (LTO + stripped) |
 | **Bundled browser engine** | Chromium (~120 MB) | **None** (uses OS WebView2 / WKWebView) |
 | **Core engine** | JS / Node subprocesses | **Pure Rust** (`sysinfo` + native `listeners`) |
 | **Full scan (AI + Ports + Docker)** | 1–3 s | **< 250 ms** |
@@ -46,24 +46,11 @@ When coding with AI agents (Claude Code, OpenCode, Cursor, Codex, Ollama, LM Stu
 
 ---
 
-## Screenshots
+## Placement Modes
 
-<table>
-  <tr>
-    <td align="center" width="33%">
-      <img src="docs/screenshot-ai.png" alt="AI Agents and Zombie MCP Reaper" />
-      <br /><sub><b>AI Agents &amp; Zombie MCPs</b></sub>
-    </td>
-    <td align="center" width="33%">
-      <img src="docs/screenshot-ports.png" alt="Smart Dev Ports and Project Detection" />
-      <br /><sub><b>Smart Dev Ports</b></sub>
-    </td>
-    <td align="center" width="33%">
-      <img src="docs/screenshot-docker.png" alt="Live Docker Container Control" />
-      <br /><sub><b>Live Docker Control</b></sub>
-    </td>
-  </tr>
-</table>
+Switch anytime from the **System Tray right-click menu** or the **layout icon in the header** — StackTray remembers your preferred mode across restarts:
+
+<img src="docs/placement-modes.png" alt="StackTray Placement Modes — System Tray, Bottom Mini-Pill, Right Slide-Over, and Top Dynamic Notch" width="100%" />
 
 ---
 
