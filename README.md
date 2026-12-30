@@ -10,7 +10,8 @@ Untangle invisible `node.exe` / `python.exe` processes into **AI Agents, MCP ser
 ![License](https://img.shields.io/badge/license-MIT-emerald)
 ![Rust](https://img.shields.io/badge/rust-1.80%2B-orange)
 ![Tauri](https://img.shields.io/badge/tauri-v2-cyan)
-[![Download](https://img.shields.io/github/v/release/OscarLP1/stack-tray?label=download&color=0a84ff)](https://github.com/OscarLP1/stack-tray/releases/latest)
+[![Download Windows Installer](https://img.shields.io/badge/Windows%20Installer-1.41%20MB-0a84ff)](https://github.com/OscarLP1/stack-tray/raw/main/releases/StackTray_0.1.0_x64-setup.exe)
+[![Download Portable](https://img.shields.io/badge/Windows%20Portable-3.75%20MB-32d74b)](https://github.com/OscarLP1/stack-tray/raw/main/releases/StackTray-windows-x64-portable.exe)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-blue)
 
 <br />
@@ -19,6 +20,51 @@ Untangle invisible `node.exe` / `python.exe` processes into **AI Agents, MCP ser
 <img src="docs/hero-preview.png" alt="StackTray — AI Agents & MCPs, Smart Dev Ports, and Live Docker Control" width="100%" />
 
 </div>
+
+---
+
+## Install & Download
+
+Pick whichever method fits your workflow:
+
+### 1. Direct Download (Windows — 1 Click)
+
+| Download | Size | Description |
+| :--- | :---: | :--- |
+| [**`StackTray_0.1.0_x64-setup.exe`**](https://github.com/OscarLP1/stack-tray/raw/main/releases/StackTray_0.1.0_x64-setup.exe) | **1.41 MB** | Standard Windows installer (Start Menu shortcut & uninstaller) |
+| [**`StackTray-windows-x64-portable.exe`**](https://github.com/OscarLP1/stack-tray/raw/main/releases/StackTray-windows-x64-portable.exe) | **3.75 MB** | Standalone portable `.exe` — double-click and run, zero install |
+| [**GitHub Releases (Windows / macOS / Linux)**](https://github.com/OscarLP1/stack-tray/releases) | — | Prebuilt `.msi`, `.dmg` (Apple Silicon & Intel), `.AppImage` & `.deb` |
+
+> Verify integrity anytime with [`releases/SHA256SUMS.txt`](releases/SHA256SUMS.txt).
+
+### 2. PowerShell One-Liner (Windows)
+
+Downloads StackTray into `%LOCALAPPDATA%\Programs\StackTray`, adds it to your user `PATH`, creates a Start Menu shortcut, and launches it:
+
+```powershell
+irm https://raw.githubusercontent.com/OscarLP1/stack-tray/main/scripts/install.ps1 | iex
+```
+
+### 3. Scoop (Windows)
+
+```powershell
+scoop install https://raw.githubusercontent.com/OscarLP1/stack-tray/main/packaging/scoop/stack-tray.json
+```
+
+### 4. macOS & Linux One-Liner
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/OscarLP1/stack-tray/main/scripts/install.sh | sh
+```
+
+### 5. Build from Source (Rust + Node)
+
+```bash
+git clone https://github.com/OscarLP1/stack-tray.git
+cd stack-tray
+npm install
+npm run tauri build
+```
 
 ---
 
@@ -39,8 +85,8 @@ When coding with AI agents (Claude Code, OpenCode, Cursor, Codex, Ollama, LM Stu
 ### Highlights
 
 - **AI Agents & MCP Translator** — Parses full process command lines to show real names (`playwright-mcp`, `postgres-mcp`, `codex-mcp`, `Claude Code`, `Ollama`, `OpenCode`) instead of generic `node.exe` / `uvx.exe`.
-- **Orphaned Zombie MCP Reaper** — Automatically flags MCP servers whose parent editor/agent exited or idle duplicate instances, with a **1-click Clean Zombies** button showing exact reclaimable RAM.
-- **Smart Dev Ports** — Native OS socket scanning (no slow `netstat` shells) that filters out OS/OEM noise and infers the real framework & project folder (`Next.js · landing-v2`, `Vite · dashboard`, `FastAPI · api`, `PostgreSQL`, `Chrome DevTools`), with 1-click **Open in Browser** or **Kill**.
+- **Orphaned Zombie MCP Reaper** — Automatically flags MCP servers whose parent editor/agent exited or idle duplicate instances, with a **1-click Sweep Now** button showing exact reclaimable RAM.
+- **Smart Dev Ports** — Native OS socket scanning (no slow `netstat` shells) that filters out OS/OEM noise and infers the real framework & project folder (`Next.js · landing-v2`, `Vite · dashboard`, `FastAPI · api`, `PostgreSQL`, `Chrome DevTools`), with 1-click **Open in Browser** or **Stop**.
 - **Live Docker Control** — View running/stopped containers, mapped ports, and live CPU/RAM with 1-click **Start / Stop / Restart** (zero flashing terminal windows on Windows).
 - **Liquid Glass Dark & Cupertino Light** — Handcrafted Apple-inspired Control Center UI with circular RAM ring gauge, inset grouped lists, filled squircle icons, and instant theme switching (`T` or header toggle).
 - **5 Flexible Placement Modes** — Starts cleanly in **System Tray Only** mode by default, and lets you switch anytime (from the tray menu or app header) to **Bottom-Right Mini-Pill**, **Right Edge Slide-Over**, **Top Notch (Right)**, or **Top Notch (Center)** — remembered across restarts.
@@ -56,61 +102,41 @@ Switch anytime from the **System Tray right-click menu** or the **layout icon in
 
 ---
 
-## Architecture
+## Project Structure
 
-StackTray is structured as a clean **Cargo workspace** so the Rust monitoring engine is completely decoupled from the GUI and easily reusable for CLI/TUI tools:
+StackTray is structured as a clean **Cargo workspace** so the Rust monitoring engine is completely decoupled from the GUI and reusable for CLI/TUI tools:
 
 ```text
 stack-tray/
 ├── crates/
-│   └── stack-tray-core/   # Pure Rust monitoring engine (unit-tested, zero GUI deps)
-│       ├── ai_detector.rs # AI agent, Local LLM, MCP command-line parser & zombie detector
-│       ├── ports.rs       # Native OS TCP socket scanner + framework/project inference
-│       ├── docker.rs      # Non-blocking Docker CLI probe & container actions
-│       └── killer.rs      # Safe process/tree termination with system-PID guards
-├── src-tauri/            # Tauri v2 desktop host (System Tray, global hotkey, IPC)
-└── src/                  # React + TypeScript + Tailwind v4 tray popover UI
+│   └── stack-tray-core/       # Pure Rust monitoring engine (unit-tested, zero GUI deps)
+│       ├── ai_detector.rs     # AI agent, Local LLM, MCP command-line parser & zombie detector
+│       ├── ports.rs           # Native OS TCP socket scanner + framework/project inference
+│       ├── docker.rs          # Non-blocking Docker CLI probe & container actions
+│       └── killer.rs          # Safe process/tree termination with system-PID guards
+├── src-tauri/                 # Tauri v2 desktop host (System Tray, placement modes, hotkeys, IPC)
+├── src/                       # React + TypeScript + Tailwind v4 Liquid Glass & Cupertino Light UI
+├── releases/                  # Verified prebuilt Windows binaries (.exe installer & portable) + SHA256SUMS
+├── scripts/                   # 1-line installers for Windows (install.ps1) and macOS/Linux (install.sh)
+├── packaging/                 # Package manager manifests (Scoop)
+└── docs/                      # README hero & placement visuals
 ```
 
 ---
 
-## Download
-
-Grab the prebuilt native binary from [**GitHub Releases**](https://github.com/OscarLP1/stack-tray/releases/latest):
-
-- **Windows (x64):** `StackTray_0.1.0_x64-setup.exe` (**1.41 MB** installer) or `StackTray-windows-x64-portable.exe` (**3.75 MB** standalone)
-- **macOS (Apple Silicon / Intel):** `.dmg`
-- **Linux (x64):** `.AppImage` / `.deb`
-
----
-
-## Quick Start (Build from Source)
+## Development
 
 ### Prerequisites
 - [Rust](https://rustup.rs/) (stable)
 - [Node.js](https://nodejs.org/) 20+
 - Windows: Visual Studio C++ Build Tools & WebView2 (preinstalled on Windows 11)
-- Linux: `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev`
-
-### Run locally
+- Linux: `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libxdo-dev libssl-dev`
 
 ```bash
-git clone https://github.com/OscarLP1/stack-tray.git
-cd stack-tray
 npm install
-npm run tauri dev
-```
-
-### Run Rust core tests
-
-```bash
-cargo test --workspace
-```
-
-### Build optimized release binary
-
-```bash
-npm run tauri build
+npm run tauri dev          # Run live dev build
+cargo test --workspace     # Run Rust unit tests
+cargo clippy --workspace --all-targets -- -D warnings
 ```
 
 ---
@@ -133,7 +159,7 @@ npm run tauri build
 - [ ] Standalone Rust CLI (`stack-tray ls`, `stack-tray clean`, `--json`) sharing `stack-tray-core`
 - [ ] Optional MCP server mode so AI agents can inspect blocked ports cleanly
 - [ ] Launch at OS login toggle (`tauri-plugin-autostart`)
-- [ ] Custom port/process watchlist & RAM spike alerts
+- [ ] Homebrew Cask & Winget package manifests
 
 ---
 
