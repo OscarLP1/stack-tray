@@ -1,5 +1,6 @@
 mod commands;
 mod diagnostics;
+mod installer;
 mod placement;
 
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -8,7 +9,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::image::Image;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, Manager, WindowEvent};
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
 use commands::{switch_placement_mode, update_tray_tooltip, AppState};
@@ -18,12 +19,49 @@ static LAST_BLUR_MS: AtomicU64 = AtomicU64::new(0);
 static LAST_SHOW_MS: AtomicU64 = AtomicU64::new(0);
 
 /// Grace period after explicitly showing `main` (or switching placement mode) during which
-/// transient Windows 11 focus bounces (Explorer, Start Menu, MSI Finish, tray overflow, dock show)
+/// transient Windows 11 focus bounces (Explorer, Start Menu, tray overflow, dock show)
 /// will NOT immediately hide the popover.
 const SHOW_FOCUS_GRACE_MS: u64 = 850;
 /// Debounce after clicking outside onto the tray icon or dock widget so a single click hides
 /// rather than immediately reopening the popover.
 const BLUR_REOPEN_DEBOUNCE_MS: u64 = 240;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum LaunchMode {
+    Normal,
+    Background,
+    Setup,
+    Uninstall,
+}
+
+fn detect_launch_mode() -> LaunchMode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    for arg in &args {
+        let lower = arg.to_lowercase();
+        if lower == "--uninstall" {
+            return LaunchMode::Uninstall;
+        }
+        if lower == "--setup" || lower == "--install" {
+            return LaunchMode::Setup;
+        }
+        if lower == "--background" || lower == "--minimized" {
+            return LaunchMode::Background;
+        }
+    }
+
+    // Launching StackTray-Setup.exe (or any filename containing "setup" / "installer")
+    // opens the interactive Apple-style Setup Wizard automatically!
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(stem) = exe.file_stem().and_then(|s| s.to_str()) {
+            let lower = stem.to_lowercase();
+            if lower.contains("setup") || lower.contains("installer") {
+                return LaunchMode::Setup;
+            }
+        }
+    }
+
+    LaunchMode::Normal
+}
 
 fn now_ms() -> u64 {
     SystemTime::now()
@@ -37,7 +75,6 @@ pub fn mark_main_shown() {
 }
 
 /// Unconditionally positions, shows, and focuses the main StackTray popover.
-/// Used on startup, single-instance re-launch, and explicit show actions.
 pub fn show_popover(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let mode = app.state::<AppState>().current_mode();
@@ -60,7 +97,6 @@ pub fn toggle_popover(app: &AppHandle) {
             return;
         }
 
-        // Prevent immediate reopen if blur just fired from clicking the tray icon or dock pill
         let elapsed = now_ms().saturating_sub(LAST_BLUR_MS.load(Ordering::Relaxed));
         if elapsed < BLUR_REOPEN_DEBOUNCE_MS {
             return;
@@ -74,24 +110,33 @@ pub fn toggle_popover(app: &AppHandle) {
 pub fn run() {
     diagnostics::install_panic_hook();
 
+    let launch_mode = detect_launch_mode();
+    let is_wizard = matches!(launch_mode, LaunchMode::Setup | LaunchMode::Uninstall);
+
     let exe_display = std::env::current_exe()
         .map(|p| p.display().to_string())
         .unwrap_or_else(|_| "<unknown>".to_string());
     diagnostics::log_info(&format!(
-        "Starting StackTray v{} ({} {}) from {}",
+        "Starting StackTray v{} ({} {}, mode={:?}) from {}",
         env!("CARGO_PKG_VERSION"),
         std::env::consts::OS,
         std::env::consts::ARCH,
+        launch_mode,
         exe_display
     ));
 
-    let builder = tauri::Builder::default()
-        // Single-instance MUST be registered first so a second launch immediately wakes
-        // and focuses the existing StackTray window instead of spawning a duplicate tray icon.
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+    let mut builder = tauri::Builder::default();
+
+    // Only enforce single-instance for normal/background monitor runs so Setup/Uninstall
+    // wizards can always launch cleanly even when StackTray is running in the tray.
+    if !is_wizard {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             diagnostics::log_info("Second instance launched; focusing existing StackTray window");
             show_popover(app);
-        }))
+        }));
+    }
+
+    let builder = builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_positioner::init())
         .plugin(
@@ -103,12 +148,48 @@ pub fn run() {
                 })
                 .build(),
         )
-        .setup(|app| {
+        .setup(move |app| {
             let initial_mode = load_saved_mode(app.handle());
-            diagnostics::log_info(&format!("Loaded placement mode: {}", initial_mode.as_str()));
-            app.manage(AppState::new(initial_mode));
+            let setup_action = match launch_mode {
+                LaunchMode::Uninstall => "uninstall".to_string(),
+                _ => "install".to_string(),
+            };
+            app.manage(AppState::new(initial_mode, setup_action.clone()));
 
-            // Register Alt+Shift+S global hotkey (non-fatal if already bound by another app)
+            // Setup / Uninstall Wizard Mode
+            if is_wizard {
+                // Close unused tray popover window cleanly
+                if let Some(main_win) = app.get_webview_window("main") {
+                    let _ = main_win.close();
+                }
+
+                let url = format!("index.html?view=setup&action={setup_action}");
+                let wizard = WebviewWindowBuilder::new(app, "setup", WebviewUrl::App(url.into()))
+                    .title("StackTray Setup")
+                    .inner_size(510.0, 650.0)
+                    .resizable(false)
+                    .decorations(false)
+                    .transparent(true)
+                    .shadow(false)
+                    .center()
+                    .skip_taskbar(false)
+                    .visible(true)
+                    .build()?;
+
+                let handle = app.handle().clone();
+                wizard.on_window_event(move |event| {
+                    if let WindowEvent::CloseRequested { .. } = event {
+                        handle.exit(0);
+                    }
+                });
+                let _ = wizard.set_focus();
+                diagnostics::log_info("Opened StackTray Setup Wizard window");
+                return Ok(());
+            }
+
+            // Normal / Background System Tray Monitor Mode
+            diagnostics::log_info(&format!("Loaded placement mode: {}", initial_mode.as_str()));
+
             let shortcut = Shortcut::new(Some(Modifiers::ALT | Modifiers::SHIFT), Code::KeyS);
             if let Err(err) = app.global_shortcut().register(shortcut) {
                 diagnostics::log_warn(&format!(
@@ -116,7 +197,7 @@ pub fn run() {
                 ));
             }
 
-            // Build Placement Mode submenu with checkmarks
+            // Placement Mode submenu
             let mode_tray = CheckMenuItem::with_id(
                 app,
                 PlacementMode::Tray.menu_id(),
@@ -191,6 +272,15 @@ pub fn run() {
                 ],
             )?;
 
+            let autostart_item = CheckMenuItem::with_id(
+                app,
+                "autostart",
+                "Run at Windows Startup (Background)",
+                true,
+                installer::is_autostart_enabled(),
+                None::<&str>,
+            )?;
+
             let toggle_item = MenuItem::with_id(
                 app,
                 "toggle",
@@ -216,6 +306,7 @@ pub fn run() {
                     &clean_item,
                     &sep1,
                     &placement_submenu,
+                    &autostart_item,
                     &sep2,
                     &quit_item,
                 ],
@@ -228,12 +319,13 @@ pub fn run() {
                         .expect("missing app icon")
                 });
 
+            let autostart_handle = autostart_item.clone();
             let _tray = TrayIconBuilder::with_id("main-tray")
                 .icon(tray_icon)
                 .tooltip("StackTray · Local AI, Ports & Docker Monitor")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
-                .on_menu_event(|app, event| {
+                .on_menu_event(move |app, event| {
                     let id = event.id.as_ref();
                     if let Some(mode) = PlacementMode::from_menu_id(id) {
                         switch_placement_mode(app, mode);
@@ -241,6 +333,13 @@ pub fn run() {
                     }
                     match id {
                         "toggle" => toggle_popover(app),
+                        "autostart" => {
+                            let next = !installer::is_autostart_enabled();
+                            if let Ok(actual) = installer::set_autostart_current(next) {
+                                let _ = autostart_handle.set_checked(actual);
+                                let _ = app.emit("autostart-changed", actual);
+                            }
+                        }
                         "clean_zombies" => {
                             let state = app.state::<AppState>();
                             let monitor = state.monitor.clone();
@@ -269,7 +368,6 @@ pub fn run() {
 
             diagnostics::log_info("System tray icon initialized");
 
-            // Auto-hide popover when clicking outside (with startup/show grace window)
             if let Some(window) = app.get_webview_window("main") {
                 let win_clone = window.clone();
                 window.on_window_event(move |event| match event {
@@ -285,8 +383,6 @@ pub fn run() {
                         }
                     }
                     WindowEvent::CloseRequested { api, .. } => {
-                        // Keep StackTray running in the tray if closed via Alt+F4;
-                        // explicit "Quit StackTray" exits cleanly via app.exit(0).
                         api.prevent_close();
                         let _ = win_clone.hide();
                     }
@@ -294,13 +390,19 @@ pub fn run() {
                 });
 
                 apply_placement_mode(app.handle(), initial_mode);
-                show_popover(app.handle());
-                diagnostics::log_info("Main StackTray window positioned and shown");
+                if launch_mode == LaunchMode::Background {
+                    diagnostics::log_info(
+                        "Started silently in background mode (--background); main window kept hidden",
+                    );
+                } else {
+                    show_popover(app.handle());
+                    diagnostics::log_info("Main StackTray window positioned and shown");
+                }
             } else {
                 diagnostics::log_error("Main webview window missing during setup");
             }
 
-            // Lightweight background heartbeat (every 6s) so tray tooltip & dock pill stay fresh even while main popover is hidden
+            // Lightweight background heartbeat (every 6s)
             let bg_handle = app.handle().clone();
             std::thread::spawn(move || loop {
                 std::thread::sleep(Duration::from_secs(6));
@@ -308,7 +410,6 @@ pub fn run() {
                     .get_webview_window("main")
                     .and_then(|w| w.is_visible().ok())
                     .unwrap_or(false);
-                // When main popover is open, frontend polling already refreshes every 3.5s
                 if main_visible {
                     continue;
                 }
@@ -339,6 +440,13 @@ pub fn run() {
             commands::docker_action,
             commands::hide_window,
             commands::quit_app,
+            commands::get_autostart,
+            commands::set_autostart,
+            commands::get_installer_info,
+            commands::pick_install_folder,
+            commands::run_install,
+            commands::run_uninstall,
+            commands::launch_installed_app,
         ]);
 
     if let Err(err) = builder.run(tauri::generate_context!()) {

@@ -17,12 +17,14 @@ import {
   cleanZombies,
   dockerAction,
   formatBytes,
+  getAutostart,
   getPlacementMode,
   getSnapshot,
   hideWindow,
   isTauriRuntime,
   killProcess,
   quitApp,
+  setAutostart,
   setPlacementMode,
   syncTheme,
 } from "./api";
@@ -80,6 +82,7 @@ function isShowcaseMode(): boolean {
 export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
   const [placement, setPlacement] = useState<PlacementMode>("tray");
+  const [autostart, setAutostartState] = useState(false);
   const [placementMenuOpen, setPlacementMenuOpen] = useState(false);
   const [snapshot, setSnapshot] = useState<SystemSnapshot | null>(null);
   const [activeTab, setActiveTab] = useState<ActiveTab>(getInitialTab);
@@ -114,13 +117,20 @@ export default function App() {
       .catch(() => {
         // Fallback to default tray mode if IPC is unavailable
       });
+    void getAutostart()
+      .then(setAutostartState)
+      .catch(() => {});
     if (!isTauriRuntime()) return;
-    const unlistenPromise = listen<PlacementMode>(
+    const unlistenPlacement = listen<PlacementMode>(
       "placement-mode-changed",
       (ev) => setPlacement(ev.payload)
     );
+    const unlistenAutostart = listen<boolean>("autostart-changed", (ev) =>
+      setAutostartState(ev.payload)
+    );
     return () => {
-      void unlistenPromise.then((fn) => fn());
+      void unlistenPlacement.then((fn) => fn());
+      void unlistenAutostart.then((fn) => fn());
     };
   }, []);
 
@@ -290,6 +300,21 @@ export default function App() {
     }
   };
 
+  const handleToggleAutostart = async () => {
+    const next = !autostart;
+    try {
+      const actual = await setAutostart(next);
+      setAutostartState(actual);
+      showToast(
+        actual
+          ? "Background startup at Windows login enabled"
+          : "Background startup disabled"
+      );
+    } catch (err) {
+      showToast(String(err), "err");
+    }
+  };
+
   const summary = snapshot?.summary;
   const showcase = isShowcaseMode();
 
@@ -437,6 +462,47 @@ export default function App() {
                     </button>
                   );
                 })}
+                <div
+                  className="my-1 h-[0.5px]"
+                  style={{ background: "var(--st-divider)" }}
+                />
+                <button
+                  onClick={() => void handleToggleAutostart()}
+                  className="flex w-full items-center justify-between rounded-[11px] px-2.5 py-1.5 text-left transition-colors"
+                >
+                  <div className="min-w-0">
+                    <div
+                      className="text-[12px] font-medium"
+                      style={{ color: "var(--st-text-1)" }}
+                    >
+                      Run in Background
+                    </div>
+                    <div
+                      className="text-[10px]"
+                      style={{ color: "var(--st-text-3)" }}
+                    >
+                      Start automatically with Windows
+                    </div>
+                  </div>
+                  <span
+                    className="relative h-[18px] w-[32px] shrink-0 rounded-full transition-colors"
+                    style={{
+                      background: autostart
+                        ? "var(--st-green)"
+                        : "var(--st-trough-bg)",
+                    }}
+                  >
+                    <span
+                      className="absolute top-[2px] h-[14px] w-[14px] rounded-full bg-white shadow-sm transition-transform"
+                      style={{
+                        left: 2,
+                        transform: autostart
+                          ? "translateX(14px)"
+                          : "translateX(0px)",
+                      }}
+                    />
+                  </span>
+                </button>
               </div>
             )}
           </div>

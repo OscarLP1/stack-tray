@@ -8,6 +8,7 @@ use stack_tray_core::models::{
 };
 use stack_tray_core::StackMonitor;
 
+use crate::installer::{self, InstallOptions, InstallOutcome, InstallerInfo};
 use crate::placement::{apply_placement_mode, PlacementMode};
 use crate::toggle_popover;
 
@@ -17,16 +18,18 @@ pub struct AppState {
     pub last_summary: Mutex<Option<StackSummary>>,
     pub theme: Mutex<String>,
     pub mode_menu_items: Mutex<HashMap<String, CheckMenuItem<Wry>>>,
+    pub setup_action: String,
 }
 
 impl AppState {
-    pub fn new(initial_mode: PlacementMode) -> Self {
+    pub fn new(initial_mode: PlacementMode, setup_action: String) -> Self {
         Self {
             monitor: Arc::new(Mutex::new(StackMonitor::new())),
             placement: Mutex::new(initial_mode),
             last_summary: Mutex::new(None),
             theme: Mutex::new("dark".to_string()),
             mode_menu_items: Mutex::new(HashMap::new()),
+            setup_action,
         }
     }
 
@@ -202,4 +205,60 @@ pub fn hide_window(app: AppHandle) {
 #[tauri::command]
 pub fn quit_app(app: AppHandle) {
     app.exit(0);
+}
+
+// ============================================================================
+// Installer & Windows Background Autostart Commands
+// ============================================================================
+
+#[tauri::command]
+pub fn get_autostart() -> bool {
+    installer::is_autostart_enabled()
+}
+
+#[tauri::command]
+pub fn set_autostart(enabled: bool) -> Result<bool, String> {
+    installer::set_autostart_current(enabled)
+}
+
+#[tauri::command]
+pub fn get_installer_info(state: State<'_, AppState>, app: AppHandle) -> InstallerInfo {
+    installer::get_installer_info(&app, &state.setup_action)
+}
+
+#[tauri::command]
+pub async fn pick_install_folder(initial_dir: Option<String>) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || installer::pick_install_folder(initial_dir))
+        .await
+        .map_err(|e| format!("Folder dialog failed: {e}"))?
+}
+
+#[tauri::command]
+pub async fn run_install(
+    options: InstallOptions,
+    app: AppHandle,
+) -> Result<InstallOutcome, String> {
+    let app_clone = app.clone();
+    tauri::async_runtime::spawn_blocking(move || installer::run_install(&app_clone, options))
+        .await
+        .map_err(|e| format!("Installer task failed: {e}"))?
+}
+
+#[tauri::command]
+pub async fn run_uninstall(install_dir: Option<String>, app: AppHandle) -> Result<String, String> {
+    let app_clone = app.clone();
+    tauri::async_runtime::spawn_blocking(move || installer::run_uninstall(&app_clone, install_dir))
+        .await
+        .map_err(|e| format!("Uninstaller task failed: {e}"))?
+}
+
+#[tauri::command]
+pub fn launch_installed_app(
+    exe_path: String,
+    background: bool,
+    app: AppHandle,
+) -> Result<(), String> {
+    installer::launch_installed_app(&exe_path, background)?;
+    app.exit(0);
+    Ok(())
 }

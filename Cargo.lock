@@ -2950,12 +2950,15 @@ dependencies = [
  "serde",
  "serde_json",
  "stack-tray-core",
+ "sysinfo",
  "tauri",
  "tauri-build",
  "tauri-plugin-global-shortcut",
  "tauri-plugin-opener",
  "tauri-plugin-positioner",
  "tauri-plugin-single-instance",
+ "windows 0.61.3",
+ "winreg",
 ]
 
 [[package]]

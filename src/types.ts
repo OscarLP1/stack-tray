@@ -95,3 +95,37 @@ export type PlacementMode =
   | "right_edge"
   | "top_notch_right"
   | "top_notch_center";
+
+export interface InstallerInfo {
+  version: string;
+  defaultInstallDir: string;
+  existingInstallDir: string | null;
+  existingVersion: string | null;
+  autostartEnabled: boolean;
+  binarySizeBytes: number;
+  initialAction: string;
+  placementMode: PlacementMode;
+}
+
+export interface InstallOptions {
+  installDir: string;
+  startWithWindows: boolean;
+  startInBackground: boolean;
+  startMenuShortcut: boolean;
+  desktopShortcut: boolean;
+  addToPath: boolean;
+  placementMode: PlacementMode;
+}
+
+export interface InstallProgress {
+  percent: number;
+  step: string;
+  detail: string;
+}
+
+export interface InstallOutcome {
+  success: boolean;
+  installedExe: string;
+  installDir: string;
+  message: string;
+}

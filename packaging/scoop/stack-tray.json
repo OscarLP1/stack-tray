@@ -1,19 +1,19 @@
 ﻿{
-    "version": "0.1.0",
-    "description": "Ultra-lightweight Rust system tray monitor for AI agents, MCP servers, dev ports, and Docker containers.",
-    "homepage": "https://github.com/OscarLP1/stack-tray",
-    "license": "MIT",
-    "architecture": {
-        "64bit": {
-            "url": "https://github.com/OscarLP1/stack-tray/raw/main/releases/StackTray-windows-x64-portable.exe#/stack-tray.exe",
-            "hash": "3aedc434bad3ac72db6aef8127056316a776fec7ae241c4a8cf64ca062a91a49"
-        }
-    },
-    "bin": "stack-tray.exe",
-    "shortcuts": [
-        [
-            "stack-tray.exe",
-            "StackTray"
-        ]
-    ]
+    "version":  "0.1.0",
+    "description":  "Ultra-lightweight Rust system tray monitor for AI agents, MCP servers, dev ports, and Docker containers.",
+    "homepage":  "https://github.com/OscarLP1/stack-tray",
+    "license":  "MIT",
+    "architecture":  {
+                         "64bit":  {
+                                       "url":  "https://github.com/OscarLP1/stack-tray/raw/main/releases/StackTray-windows-x64-portable.exe#/stack-tray.exe",
+                                       "hash":  "ee730016de3477ffe0a850221f51c756387782cb8adda71f0fd31dcffa984b3b"
+                                   }
+                     },
+    "bin":  "stack-tray.exe",
+    "shortcuts":  [
+                      [
+                          "stack-tray.exe",
+                          "StackTray"
+                      ]
+                  ]
 }

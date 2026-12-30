@@ -3,6 +3,9 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import type {
   CleanupReport,
   DockerAction,
+  InstallOptions,
+  InstallOutcome,
+  InstallerInfo,
   KillResult,
   PlacementMode,
   StackSummary,
@@ -118,6 +121,71 @@ export async function getSyncedTheme(): Promise<"dark" | "light"> {
   if (!isTauriRuntime()) return "dark";
   const t = await invoke<string>("get_theme");
   return t === "light" ? "light" : "dark";
+}
+
+export async function getAutostart(): Promise<boolean> {
+  if (!isTauriRuntime()) return true;
+  return invoke<boolean>("get_autostart");
+}
+
+export async function setAutostart(enabled: boolean): Promise<boolean> {
+  if (!isTauriRuntime()) return enabled;
+  return invoke<boolean>("set_autostart", { enabled });
+}
+
+export async function getInstallerInfo(): Promise<InstallerInfo> {
+  if (!isTauriRuntime()) {
+    return {
+      version: "0.1.0",
+      defaultInstallDir: "C:\\Users\\dev\\AppData\\Local\\Programs\\StackTray",
+      existingInstallDir: null,
+      existingVersion: null,
+      autostartEnabled: true,
+      binarySizeBytes: 4_060_000,
+      initialAction: "install",
+      placementMode: "tray",
+    };
+  }
+  return invoke<InstallerInfo>("get_installer_info");
+}
+
+export async function pickInstallFolder(
+  initialDir?: string
+): Promise<string | null> {
+  if (!isTauriRuntime()) return initialDir ?? null;
+  return invoke<string | null>("pick_install_folder", {
+    initialDir: initialDir ?? null,
+  });
+}
+
+export async function runInstall(
+  options: InstallOptions
+): Promise<InstallOutcome> {
+  if (!isTauriRuntime()) {
+    return {
+      success: true,
+      installedExe: `${options.installDir}\\stack-tray.exe`,
+      installDir: options.installDir,
+      message: `Installed to ${options.installDir}`,
+    };
+  }
+  return invoke<InstallOutcome>("run_install", { options });
+}
+
+export async function runUninstall(installDir?: string): Promise<string> {
+  if (!isTauriRuntime()) {
+    return "Removed StackTray cleanly";
+  }
+  return invoke<string>("run_uninstall", { installDir: installDir ?? null });
+}
+
+export async function launchInstalledApp(
+  exePath: string,
+  background = false
+): Promise<void> {
+  if (isTauriRuntime()) {
+    await invoke("launch_installed_app", { exePath, background });
+  }
 }
 
 export function formatBytes(bytes: number): string {
