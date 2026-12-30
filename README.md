@@ -40,7 +40,8 @@ When coding with AI agents (Claude Code, OpenCode, Cursor, Codex, Ollama, LM Stu
 - **Orphaned Zombie MCP Reaper** — Automatically flags MCP servers whose parent editor/agent exited or idle duplicate instances, with a **1-click Clean Zombies** button showing exact reclaimable RAM.
 - **Smart Dev Ports** — Native OS socket scanning (no slow `netstat` shells) that filters out OS/OEM noise and infers the real framework & project folder (`Next.js · landing-v2`, `Vite · dashboard`, `FastAPI · api`, `PostgreSQL`, `Chrome DevTools`), with 1-click **Open in Browser** or **Kill**.
 - **Live Docker Control** — View running/stopped containers, mapped ports, and live CPU/RAM with 1-click **Start / Stop / Restart** (zero flashing terminal windows on Windows).
-- **Keyboard-First** — Press `Alt+Shift+S` from anywhere, `/` to search, `1`/`2`/`3` to switch tabs, `R` to refresh, `Esc` to hide.
+- **Liquid Glass Dark & Cupertino Light** — Handcrafted Apple-inspired Control Center UI with circular RAM ring gauge, inset grouped lists, filled squircle icons, and instant theme switching (`T` or header toggle).
+- **Keyboard-First** — Press `Alt+Shift+S` from anywhere, `/` to search, `1`/`2`/`3` to switch tabs, `T` to toggle Light/Dark, `R` to refresh, `Esc` to hide.
 
 ---
 
@@ -121,6 +122,7 @@ npm run tauri build
 | `Alt + Shift + S` | Toggle StackTray from anywhere |
 | `/` | Focus instant search bar |
 | `1` / `2` / `3` | Switch between **AI & MCP**, **Ports**, and **Docker** |
+| `T` | Toggle **Liquid Glass Dark** / **Cupertino Light** theme |
 | `R` | Force refresh snapshot |
 | `Esc` | Clear filter or hide popover |
 

@@ -1,4 +1,4 @@
-import { ExternalLink, Globe, Radio, Trash2 } from "lucide-react";
+import { ArrowUpRight, Radio } from "lucide-react";
 import { useState } from "react";
 import { formatBytes, openExternalUrl } from "../api";
 import type { PortEntry } from "../types";
@@ -28,109 +28,120 @@ export function PortList({ ports, query, killingPids, onKill }: PortListProps) {
   });
 
   const devCount = ports.filter((p) => p.isDevPort).length;
+  const hiddenCount = Math.max(0, ports.length - devCount);
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between px-1">
-        <span className="text-[11px] text-zinc-500">
-          {showSystem
-            ? `Showing all ${ports.length} TCP listeners`
-            : `Showing ${devCount} dev ports`}
-        </span>
-        <button
-          onClick={() => setShowSystem((s) => !s)}
-          className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors ${
-            showSystem
-              ? "bg-white/12 text-zinc-200"
-              : "text-zinc-500 hover:bg-white/[0.05] hover:text-zinc-300"
-          }`}
+      <div className="flex items-center justify-between px-2.5">
+        <span
+          className="text-[10.5px] font-semibold uppercase tracking-wider"
+          style={{ color: "var(--st-text-3)" }}
         >
-          {showSystem ? "Dev Only" : `Show System (${ports.length - devCount})`}
-        </button>
+          {showSystem
+            ? `All TCP Listeners (${ports.length})`
+            : `Active Dev Ports (${devCount})`}
+        </span>
+        {hiddenCount > 0 && (
+          <button
+            onClick={() => setShowSystem((s) => !s)}
+            className="text-[11.5px] font-medium transition-opacity hover:opacity-80"
+            style={{ color: "var(--st-blue)" }}
+          >
+            {showSystem ? "Dev Only" : `Show System (${hiddenCount})`}
+          </button>
+        )}
       </div>
 
       {visible.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/[0.08] py-12 text-center">
-          <Radio className="mb-2 h-6 w-6 text-zinc-600" />
-          <p className="text-xs font-medium text-zinc-400">
-            No active listening dev ports
+        <div className="st-card flex flex-col items-center justify-center rounded-[18px] px-4 py-11 text-center">
+          <div className="ios-squircle sq-blue mb-3">
+            <Radio className="h-4 w-4" />
+          </div>
+          <p
+            className="text-[13px] font-semibold"
+            style={{ color: "var(--st-text-1)" }}
+          >
+            No active dev ports
           </p>
-          <p className="mt-1 max-w-[260px] text-[11px] text-zinc-600">
-            Start Vite, Next.js, FastAPI, Postgres, or any local server to see
-            and manage it here.
+          <p
+            className="mt-1 max-w-[240px] text-[11.5px] leading-relaxed"
+            style={{ color: "var(--st-text-3)" }}
+          >
+            Start Vite, Next.js, FastAPI, or PostgreSQL to inspect and free
+            ports in one tap.
           </p>
         </div>
       ) : (
-        <div className="flex flex-col gap-1.5">
+        <div className="st-card overflow-hidden rounded-[18px]">
           {visible.map((entry) => {
             const isKilling = killingPids.has(entry.pid);
             return (
               <div
                 key={`${entry.port}-${entry.pid}`}
-                className="group flex items-center gap-2.5 rounded-xl border border-white/[0.06] bg-white/[0.025] px-2.5 py-2 transition-all hover:border-white/[0.12] hover:bg-white/[0.04]"
+                className="ios-row group flex items-center gap-3 px-3.5 py-2.5"
               >
-                {/* Port badge */}
-                <div className="flex min-w-[62px] flex-col items-center justify-center rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-1 font-mono">
-                  <span className="text-[12.5px] font-semibold leading-none text-emerald-400 tabular-nums">
-                    :{entry.port}
-                  </span>
-                  <span className="mt-0.5 text-[9px] uppercase text-emerald-500/70">
-                    {entry.protocol}
-                  </span>
+                {/* Apple-style Port Pill */}
+                <div
+                  className="min-w-[58px] shrink-0 rounded-[10px] px-2 py-1.5 text-center text-[12px] font-semibold tabular-nums"
+                  style={{
+                    background: "var(--st-blue-soft)",
+                    color: "var(--st-blue)",
+                  }}
+                >
+                  :{entry.port}
                 </div>
 
-                {/* Service / Project */}
+                {/* Name + Process */}
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="truncate text-[13px] font-medium text-zinc-100">
-                      {entry.displayName}
-                    </span>
+                  <div
+                    className="truncate text-[13.5px] font-medium tracking-tight"
+                    style={{ color: "var(--st-text-1)" }}
+                  >
+                    {entry.displayName}
                   </div>
-                  <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[10.5px] text-zinc-500">
-                    <span className="truncate">{entry.processName}</span>
-                    <span>·</span>
-                    <span>PID {entry.pid}</span>
-                    <span>·</span>
-                    <span className="tabular-nums">
-                      {formatBytes(entry.memoryBytes)}
-                    </span>
+                  <div
+                    className="mt-0.5 truncate text-[11.5px] tabular-nums"
+                    style={{ color: "var(--st-text-3)" }}
+                  >
+                    {entry.processName} · PID {entry.pid}
                   </div>
                 </div>
 
-                {/* Actions */}
-                <div className="flex shrink-0 items-center gap-1">
+                {/* Memory / Open / Stop */}
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <span
+                    className="text-[12px] font-medium tabular-nums group-hover:hidden"
+                    style={{ color: "var(--st-text-2)" }}
+                  >
+                    {formatBytes(entry.memoryBytes)}
+                  </span>
+
                   {entry.url && (
                     <button
                       onClick={() => void openExternalUrl(entry.url!)}
                       title={`Open ${entry.url}`}
-                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-zinc-400 transition-colors hover:border-cyan-500/40 hover:bg-cyan-500/15 hover:text-cyan-300"
+                      className="st-circle-btn flex h-7 w-7 items-center justify-center rounded-full"
                     >
-                      <ExternalLink className="h-3.5 w-3.5" />
+                      <ArrowUpRight className="h-3.5 w-3.5" />
                     </button>
                   )}
+
                   <button
                     disabled={isKilling}
                     onClick={() => onKill(entry)}
-                    title={`Kill process on port ${entry.port} (PID ${entry.pid})`}
-                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-zinc-400 transition-colors hover:border-red-500/40 hover:bg-red-500/15 hover:text-red-300 disabled:opacity-40"
+                    title={`Stop process on port ${entry.port}`}
+                    className="hidden rounded-full px-3 py-1 text-[11.5px] font-semibold transition-transform active:scale-95 disabled:opacity-45 group-hover:inline-flex"
+                    style={{
+                      background: "var(--st-red-soft)",
+                      color: "var(--st-red)",
+                    }}
                   >
-                    {isKilling ? (
-                      <span className="h-3 w-3 animate-spin rounded-full border border-red-300 border-t-transparent" />
-                    ) : (
-                      <Trash2 className="h-3.5 w-3.5" />
-                    )}
+                    {isKilling ? "…" : "Stop"}
                   </button>
                 </div>
               </div>
             );
           })}
-        </div>
-      )}
-
-      {visible.length > 0 && (
-        <div className="flex items-center gap-1.5 px-1 pt-0.5 text-[10.5px] text-zinc-600">
-          <Globe className="h-3 w-3" />
-          <span>Click external icon to open HTTP endpoints in your browser</span>
         </div>
       )}
     </div>

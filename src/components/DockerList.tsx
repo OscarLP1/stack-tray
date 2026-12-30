@@ -1,4 +1,4 @@
-import { Box, Play, RotateCw, Square } from "lucide-react";
+import { Box, Play, RotateCw } from "lucide-react";
 import { formatBytes } from "../api";
 import type { DockerAction, DockerContainer, DockerStatus } from "../types";
 
@@ -19,18 +19,27 @@ export function DockerList({
 }: DockerListProps) {
   if (!docker.available) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/[0.08] py-12 text-center">
-        <Box className="mb-2 h-6 w-6 text-zinc-600" />
-        <p className="text-xs font-medium text-zinc-300">
-          {docker.error ?? "Docker is not available"}
+      <div className="st-card flex flex-col items-center justify-center rounded-[18px] px-5 py-11 text-center">
+        <div className="ios-squircle sq-sky mb-3">
+          <Box className="h-4 w-4" />
+        </div>
+        <p
+          className="text-[13.5px] font-semibold"
+          style={{ color: "var(--st-text-1)" }}
+        >
+          {docker.error ?? "Docker is not running"}
         </p>
-        <p className="mt-1 max-w-[260px] text-[11px] text-zinc-500">
-          Start Docker Desktop or OrbStack/Colima to monitor and control
-          containers directly from the tray.
+        <p
+          className="mt-1 max-w-[250px] text-[11.5px] leading-relaxed"
+          style={{ color: "var(--st-text-3)" }}
+        >
+          Launch Docker Desktop, OrbStack, or Colima to monitor and control
+          containers here.
         </p>
         <button
           onClick={onRetry}
-          className="mt-3 rounded-lg border border-white/10 bg-white/[0.05] px-3 py-1 text-[11px] font-medium text-zinc-300 hover:bg-white/10"
+          className="mt-3.5 rounded-full px-4 py-1.5 text-[12px] font-semibold text-white transition-transform active:scale-95"
+          style={{ background: "var(--st-blue)" }}
         >
           Retry Connection
         </button>
@@ -51,89 +60,100 @@ export function DockerList({
 
   if (filtered.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/[0.08] py-12 text-center">
-        <Box className="mb-2 h-6 w-6 text-zinc-600" />
-        <p className="text-xs font-medium text-zinc-400">
+      <div className="st-card flex flex-col items-center justify-center rounded-[18px] px-4 py-11 text-center">
+        <div className="ios-squircle sq-sky mb-3">
+          <Box className="h-4 w-4" />
+        </div>
+        <p
+          className="text-[13px] font-semibold"
+          style={{ color: "var(--st-text-1)" }}
+        >
           No Docker containers found
         </p>
       </div>
     );
   }
 
-  return (
+  const running = filtered.filter((c) => c.state === "running");
+  const stopped = filtered.filter((c) => c.state !== "running");
+
+  const renderGroup = (title: string, list: DockerContainer[]) => (
     <div className="flex flex-col gap-1.5">
-      {filtered.map((container) => {
-        const isRunning = container.state === "running";
-        const isBusy = busyContainers.has(container.id);
+      <div
+        className="px-2.5 text-[10.5px] font-semibold uppercase tracking-wider"
+        style={{ color: "var(--st-text-3)" }}
+      >
+        {title}
+      </div>
+      <div className="st-card overflow-hidden rounded-[18px]">
+        {list.map((container) => {
+          const isRunning = container.state === "running";
+          const isBusy = busyContainers.has(container.id);
+          return (
+            <div
+              key={container.id}
+              className="ios-row group flex items-center gap-3 px-3.5 py-2.5"
+            >
+              <div className="relative shrink-0">
+                <div
+                  className={`ios-squircle ${isRunning ? "sq-sky" : "sq-gray"}`}
+                >
+                  <Box className="h-[15px] w-[15px]" strokeWidth={2.2} />
+                </div>
+                {isRunning && (
+                  <span
+                    className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2"
+                    style={{
+                      background: "var(--st-green)",
+                      boxShadow: "0 0 6px var(--st-green)",
+                    }}
+                  />
+                )}
+              </div>
 
-        return (
-          <div
-            key={container.id}
-            className={`flex items-center gap-2.5 rounded-xl border px-2.5 py-2 transition-all ${
-              isRunning
-                ? "border-white/[0.07] bg-white/[0.03] hover:border-white/[0.14]"
-                : "border-white/[0.04] bg-white/[0.015] opacity-70 hover:opacity-100"
-            }`}
-          >
-            {/* Status dot + container icon */}
-            <div className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-sky-500/25 bg-sky-500/10 text-sky-400">
-              <Box className="h-3.5 w-3.5" />
-              <span
-                className={`absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full ring-2 ring-[#0b0d12] ${
-                  isRunning ? "bg-emerald-400" : "bg-zinc-600"
-                }`}
-              />
-            </div>
-
-            {/* Container info */}
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
-                <span className="truncate text-[13px] font-medium text-zinc-100">
+              <div className="min-w-0 flex-1">
+                <div
+                  className="truncate text-[13.5px] font-medium tracking-tight"
+                  style={{ color: "var(--st-text-1)" }}
+                >
                   {container.name}
-                </span>
+                </div>
+                <div
+                  className="mt-0.5 truncate text-[11.5px]"
+                  style={{ color: "var(--st-text-3)" }}
+                >
+                  {container.image}
+                  {container.ports.length > 0 && ` · ${container.ports[0]}`}
+                </div>
               </div>
-              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10.5px] text-zinc-500">
-                <span className="truncate font-mono">{container.image}</span>
-                <span>·</span>
-                <span className="truncate">{container.status}</span>
-              </div>
-              {container.ports.length > 0 && (
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {container.ports.slice(0, 3).map((port) => (
-                    <span
-                      key={port}
-                      className="rounded bg-white/[0.06] px-1.5 py-0.5 font-mono text-[9.5px] text-zinc-300"
+
+              <div className="flex shrink-0 items-center gap-1.5">
+                {isRunning && container.memoryBytes !== null && (
+                  <div className="mr-1 text-right tabular-nums group-hover:hidden">
+                    <div
+                      className="text-[12px] font-medium"
+                      style={{ color: "var(--st-text-1)" }}
                     >
-                      {port}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Stats + Actions */}
-            <div className="flex shrink-0 items-center gap-2">
-              {isRunning && container.memoryBytes !== null && (
-                <div className="text-right font-mono tabular-nums">
-                  <div className="text-[11.5px] font-medium text-zinc-200">
-                    {formatBytes(container.memoryBytes)}
-                  </div>
-                  {container.cpuPercent !== null && (
-                    <div className="text-[10px] text-zinc-500">
-                      {container.cpuPercent.toFixed(1)}%
+                      {formatBytes(container.memoryBytes)}
                     </div>
-                  )}
-                </div>
-              )}
+                    {container.cpuPercent !== null && (
+                      <div
+                        className="text-[10.5px]"
+                        style={{ color: "var(--st-text-3)" }}
+                      >
+                        {container.cpuPercent.toFixed(1)}%
+                      </div>
+                    )}
+                  </div>
+                )}
 
-              <div className="flex items-center gap-1">
                 {isRunning ? (
                   <>
                     <button
                       disabled={isBusy}
                       onClick={() => onAction(container, "restart")}
                       title={`Restart ${container.name}`}
-                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-zinc-400 transition-colors hover:border-amber-500/40 hover:bg-amber-500/15 hover:text-amber-300 disabled:opacity-40"
+                      className="st-circle-btn hidden h-7 w-7 items-center justify-center rounded-full disabled:opacity-45 group-hover:flex"
                     >
                       <RotateCw
                         className={`h-3.5 w-3.5 ${isBusy ? "animate-spin" : ""}`}
@@ -143,9 +163,13 @@ export function DockerList({
                       disabled={isBusy}
                       onClick={() => onAction(container, "stop")}
                       title={`Stop ${container.name}`}
-                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-zinc-400 transition-colors hover:border-red-500/40 hover:bg-red-500/15 hover:text-red-300 disabled:opacity-40"
+                      className="hidden rounded-full px-3 py-1 text-[11.5px] font-semibold transition-transform active:scale-95 disabled:opacity-45 group-hover:inline-flex"
+                      style={{
+                        background: "var(--st-red-soft)",
+                        color: "var(--st-red)",
+                      }}
                     >
-                      <Square className="h-3 w-3 fill-current" />
+                      Stop
                     </button>
                   </>
                 ) : (
@@ -153,16 +177,28 @@ export function DockerList({
                     disabled={isBusy}
                     onClick={() => onAction(container, "start")}
                     title={`Start ${container.name}`}
-                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.03] text-zinc-400 transition-colors hover:border-emerald-500/40 hover:bg-emerald-500/15 hover:text-emerald-300 disabled:opacity-40"
+                    className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11.5px] font-semibold transition-transform active:scale-95 disabled:opacity-45"
+                    style={{
+                      background: "var(--st-blue-soft)",
+                      color: "var(--st-blue)",
+                    }}
                   >
                     <Play className="h-3 w-3 fill-current" />
+                    Start
                   </button>
                 )}
               </div>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col gap-3">
+      {running.length > 0 && renderGroup(`Running (${running.length})`, running)}
+      {stopped.length > 0 && renderGroup(`Stopped (${stopped.length})`, stopped)}
     </div>
   );
 }

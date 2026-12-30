@@ -14,15 +14,15 @@
       {
         "label": "main",
         "title": "StackTray",
-        "width": 440,
-        "height": 600,
+        "width": 424,
+        "height": 632,
         "resizable": false,
         "decorations": false,
         "transparent": true,
         "alwaysOnTop": true,
         "skipTaskbar": true,
         "visible": false,
-        "shadow": true
+        "shadow": false
       }
     ],
     "security": {

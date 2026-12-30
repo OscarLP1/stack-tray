@@ -1,5 +1,97 @@
 @import "tailwindcss";
 
+:root {
+  /* Cupertino Light (iOS / macOS Porcelain Popover) */
+  --st-shell-bg: rgba(242, 242, 247, 0.96);
+  --st-shell-border: rgba(0, 0, 0, 0.11);
+  --st-shell-inset: rgba(255, 255, 255, 0.95);
+  --st-card-bg: #ffffff;
+  --st-card-border: rgba(60, 60, 67, 0.09);
+  --st-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  --st-tile-zombie-bg: linear-gradient(155deg, #fffdf9 0%, #fff4e2 100%);
+  --st-tile-zombie-border: rgba(255, 149, 0, 0.34);
+  --st-tile-ok-bg: linear-gradient(155deg, #ffffff 0%, #f1fbf4 100%);
+  --st-tile-ok-border: rgba(52, 199, 89, 0.25);
+  --st-trough-bg: rgba(118, 118, 128, 0.12);
+  --st-thumb-bg: #ffffff;
+  --st-thumb-shadow: 0 2px 6px rgba(0, 0, 0, 0.1), 0 0.5px 1px rgba(0, 0, 0, 0.08);
+  --st-divider: rgba(60, 60, 67, 0.13);
+  --st-row-hover: rgba(0, 122, 255, 0.045);
+  --st-row-zombie: rgba(255, 149, 0, 0.065);
+  --st-circle-bg: #ffffff;
+  --st-circle-border: rgba(0, 0, 0, 0.06);
+  --st-circle-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --st-drawer-bg: rgba(118, 118, 128, 0.06);
+  --st-code-bg: rgba(0, 0, 0, 0.045);
+  --st-search-bg: rgba(118, 118, 128, 0.1);
+  --st-search-focus: #ffffff;
+  --st-text-1: #1c1c1e;
+  --st-text-2: #636366;
+  --st-text-3: #8e8e93;
+  --st-blue: #007aff;
+  --st-blue-soft: rgba(0, 122, 255, 0.11);
+  --st-green: #34c759;
+  --st-orange: #ff9500;
+  --st-orange-soft: rgba(255, 149, 0, 0.14);
+  --st-red: #ff3b30;
+  --st-red-soft: rgba(255, 59, 48, 0.11);
+  --st-sweep-bg: #007aff;
+  --st-sweep-text: #ffffff;
+  --st-ring-track: rgba(60, 60, 67, 0.11);
+  --st-kbd-bg: rgba(60, 60, 67, 0.09);
+  --st-scroll: rgba(0, 0, 0, 0.16);
+}
+
+.dark {
+  /* Liquid Glass (iOS 26 / macOS Control Center) */
+  --st-shell-bg: rgba(24, 26, 35, 0.92);
+  --st-shell-border: rgba(255, 255, 255, 0.15);
+  --st-shell-inset: rgba(255, 255, 255, 0.24);
+  --st-card-bg: rgba(255, 255, 255, 0.075);
+  --st-card-border: rgba(255, 255, 255, 0.12);
+  --st-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --st-tile-zombie-bg: linear-gradient(
+    150deg,
+    rgba(255, 159, 10, 0.24),
+    rgba(255, 149, 0, 0.1)
+  );
+  --st-tile-zombie-border: rgba(255, 179, 64, 0.36);
+  --st-tile-ok-bg: linear-gradient(
+    150deg,
+    rgba(50, 215, 75, 0.16),
+    rgba(50, 215, 75, 0.06)
+  );
+  --st-tile-ok-border: rgba(50, 215, 75, 0.26);
+  --st-trough-bg: rgba(0, 0, 0, 0.3);
+  --st-thumb-bg: rgba(255, 255, 255, 0.18);
+  --st-thumb-shadow: 0 2px 8px rgba(0, 0, 0, 0.26), inset 0 0.5px 0 rgba(255, 255, 255, 0.28);
+  --st-divider: rgba(255, 255, 255, 0.09);
+  --st-row-hover: rgba(255, 255, 255, 0.055);
+  --st-row-zombie: rgba(255, 159, 10, 0.08);
+  --st-circle-bg: rgba(255, 255, 255, 0.09);
+  --st-circle-border: rgba(255, 255, 255, 0.13);
+  --st-circle-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.18);
+  --st-drawer-bg: rgba(0, 0, 0, 0.24);
+  --st-code-bg: rgba(0, 0, 0, 0.35);
+  --st-search-bg: rgba(0, 0, 0, 0.26);
+  --st-search-focus: rgba(0, 0, 0, 0.38);
+  --st-text-1: rgba(255, 255, 255, 0.96);
+  --st-text-2: rgba(255, 255, 255, 0.62);
+  --st-text-3: rgba(255, 255, 255, 0.44);
+  --st-blue: #0a84ff;
+  --st-blue-soft: rgba(10, 132, 255, 0.18);
+  --st-green: #32d74b;
+  --st-orange: #ff9f0a;
+  --st-orange-soft: rgba(255, 159, 10, 0.2);
+  --st-red: #ff6961;
+  --st-red-soft: rgba(255, 69, 58, 0.2);
+  --st-sweep-bg: rgba(255, 255, 255, 0.94);
+  --st-sweep-text: #1c1c1e;
+  --st-ring-track: rgba(255, 255, 255, 0.12);
+  --st-kbd-bg: rgba(255, 255, 255, 0.1);
+  --st-scroll: rgba(255, 255, 255, 0.16);
+}
+
 @layer base {
   html,
   body,
@@ -11,12 +103,101 @@
     overflow: hidden;
     background: transparent;
     font-family:
-      -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", Roboto, sans-serif;
+      -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+      "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
     user-select: none;
   }
 }
 
-/* Custom ultra-thin dark scrollbar */
+.st-shell {
+  background: var(--st-shell-bg);
+  backdrop-filter: blur(44px) saturate(185%);
+  -webkit-backdrop-filter: blur(44px) saturate(185%);
+  border: 1px solid var(--st-shell-border);
+  box-shadow: inset 0 1px 0 var(--st-shell-inset);
+  color: var(--st-text-1);
+}
+
+.st-card {
+  background: var(--st-card-bg);
+  border: 0.5px solid var(--st-card-border);
+  box-shadow: var(--st-card-shadow);
+}
+
+.st-circle-btn {
+  background: var(--st-circle-bg);
+  border: 0.5px solid var(--st-circle-border);
+  box-shadow: var(--st-circle-shadow);
+  color: var(--st-text-2);
+  transition: transform 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.st-circle-btn:hover {
+  color: var(--st-text-1);
+  transform: scale(1.04);
+}
+
+.st-circle-btn:active {
+  transform: scale(0.96);
+}
+
+/* Apple HIG filled squircle icons */
+.ios-squircle {
+  width: 30px;
+  height: 30px;
+  border-radius: 8.5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #ffffff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    0 2px 6px rgba(0, 0, 0, 0.16);
+}
+
+.sq-orange {
+  background: linear-gradient(180deg, #ff9f0a 0%, #e07b00 100%);
+}
+.sq-green {
+  background: linear-gradient(180deg, #32d74b 0%, #20a636 100%);
+}
+.sq-indigo {
+  background: linear-gradient(180deg, #5e5ce6 0%, #4341c6 100%);
+}
+.sq-blue {
+  background: linear-gradient(180deg, #0a84ff 0%, #0066d6 100%);
+}
+.sq-sky {
+  background: linear-gradient(180deg, #32ade6 0%, #0084c7 100%);
+}
+.sq-gray {
+  background: linear-gradient(180deg, #8e8e93 0%, #636366 100%);
+}
+
+/* iOS inset hairline separator between rows inside a grouped card */
+.ios-row {
+  position: relative;
+  transition: background-color 140ms ease;
+}
+
+.ios-row + .ios-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 54px;
+  right: 14px;
+  height: 0.5px;
+  background: var(--st-divider);
+}
+
+.ios-row:hover {
+  background: var(--st-row-hover);
+}
+
+/* Subtle custom scrollbar */
 ::-webkit-scrollbar {
   width: 5px;
   height: 5px;
@@ -27,10 +208,6 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--st-scroll);
   border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.24);
 }

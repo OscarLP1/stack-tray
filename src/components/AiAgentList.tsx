@@ -1,14 +1,4 @@
-import {
-  Bot,
-  ChevronDown,
-  ChevronRight,
-  Cpu,
-  Layers,
-  Plug,
-  Skull,
-  Sparkles,
-  Trash2,
-} from "lucide-react";
+import { AlertTriangle, Bot, Layers, Plug, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { formatBytes, formatUptime } from "../api";
 import type { AiCategory, AiProcess } from "../types";
@@ -22,34 +12,14 @@ interface AiAgentListProps {
 
 type CategoryFilter = "all" | AiCategory;
 
-const CATEGORY_META: Record<
+const SQUIRCLE_META: Record<
   AiCategory,
-  { label: string; color: string; bg: string; icon: typeof Bot }
+  { label: string; cls: string; icon: typeof Bot }
 > = {
-  mcp_server: {
-    label: "MCP",
-    color: "text-emerald-400",
-    bg: "bg-emerald-500/12 border-emerald-500/25",
-    icon: Plug,
-  },
-  agent: {
-    label: "Agent",
-    color: "text-violet-400",
-    bg: "bg-violet-500/12 border-violet-500/25",
-    icon: Bot,
-  },
-  local_llm: {
-    label: "LLM",
-    color: "text-cyan-400",
-    bg: "bg-cyan-500/12 border-cyan-500/25",
-    icon: Sparkles,
-  },
-  ai_ide: {
-    label: "IDE",
-    color: "text-zinc-300",
-    bg: "bg-zinc-500/15 border-zinc-500/25",
-    icon: Layers,
-  },
+  mcp_server: { label: "MCP", cls: "sq-green", icon: Plug },
+  agent: { label: "Agent", cls: "sq-indigo", icon: Bot },
+  local_llm: { label: "Local LLM", cls: "sq-blue", icon: Sparkles },
+  ai_ide: { label: "AI IDE", cls: "sq-gray", icon: Layers },
 };
 
 export function AiAgentList({
@@ -75,10 +45,11 @@ export function AiAgentList({
     );
   });
 
-  const handleKillClick = (proc: AiProcess) => {
+  const handleStopClick = (e: React.MouseEvent, proc: AiProcess) => {
+    e.stopPropagation();
     if (proc.category === "ai_ide" && confirmPid !== proc.pid) {
       setConfirmPid(proc.pid);
-      setTimeout(() => {
+      window.setTimeout(() => {
         setConfirmPid((prev) => (prev === proc.pid ? null : prev));
       }, 3000);
       return;
@@ -89,201 +60,224 @@ export function AiAgentList({
 
   return (
     <div className="flex flex-col gap-2">
-      {/* Sub-filter pills */}
-      <div className="flex items-center gap-1.5 px-1">
-        {(
-          [
-            ["all", "All"],
-            ["mcp_server", "MCPs"],
-            ["agent", "Agents"],
-            ["local_llm", "LLMs"],
-            ["ai_ide", "IDEs"],
-          ] as const
-        ).map(([key, label]) => {
-          const count =
-            key === "all"
-              ? items.length
-              : items.filter((i) => i.category === key).length;
-          const active = filter === key;
-          return (
-            <button
-              key={key}
-              onClick={() => setFilter(key)}
-              className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors ${
-                active
-                  ? "bg-white/12 text-zinc-100"
-                  : "text-zinc-500 hover:bg-white/[0.05] hover:text-zinc-300"
-              }`}
-            >
-              {label}
-              {count > 0 && (
-                <span className="ml-1 font-mono text-[10px] opacity-65">
-                  {count}
-                </span>
-              )}
-            </button>
-          );
-        })}
+      {/* Subtle Apple filter bar */}
+      <div className="flex items-center justify-between px-2">
+        <div className="flex items-center gap-1">
+          {(
+            [
+              ["all", "All"],
+              ["mcp_server", "MCP"],
+              ["agent", "Agents"],
+              ["local_llm", "LLMs"],
+              ["ai_ide", "IDEs"],
+            ] as const
+          ).map(([key, label]) => {
+            const count =
+              key === "all"
+                ? items.length
+                : items.filter((i) => i.category === key).length;
+            const active = filter === key;
+            return (
+              <button
+                key={key}
+                onClick={() => setFilter(key)}
+                className="rounded-full px-2 py-0.5 text-[11px] font-medium transition-colors"
+                style={{
+                  background: active ? "var(--st-blue-soft)" : "transparent",
+                  color: active ? "var(--st-blue)" : "var(--st-text-3)",
+                }}
+              >
+                {label}
+                {count > 0 && (
+                  <span className="ml-1 tabular-nums opacity-75">{count}</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <span
+          className="text-[10px] font-semibold uppercase tracking-wider"
+          style={{ color: "var(--st-text-3)" }}
+        >
+          Memory
+        </span>
       </div>
 
       {filtered.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/[0.08] py-12 text-center">
-          <Bot className="mb-2 h-6 w-6 text-zinc-600" />
-          <p className="text-xs font-medium text-zinc-400">
-            No matching AI agents or MCP servers
+        <div className="st-card flex flex-col items-center justify-center rounded-[18px] px-4 py-11 text-center">
+          <div className="ios-squircle sq-indigo mb-3">
+            <Bot className="h-4 w-4" />
+          </div>
+          <p
+            className="text-[13px] font-semibold"
+            style={{ color: "var(--st-text-1)" }}
+          >
+            No active AI agents or MCP servers
           </p>
-          <p className="mt-1 max-w-[260px] text-[11px] text-zinc-600">
-            Launch Claude Code, OpenCode, Ollama, Cursor, or any MCP server and
-            it will appear here automatically.
+          <p
+            className="mt-1 max-w-[250px] text-[11.5px] leading-relaxed"
+            style={{ color: "var(--st-text-3)" }}
+          >
+            Start Claude Code, Codex, OpenCode, Ollama, or any MCP server and
+            it appears here automatically.
           </p>
         </div>
       ) : (
-        <div className="flex flex-col gap-1.5">
+        <div className="st-card overflow-hidden rounded-[18px]">
           {filtered.map((proc) => {
-            const meta = CATEGORY_META[proc.category];
-            const Icon = proc.isZombie ? Skull : meta.icon;
+            const meta = SQUIRCLE_META[proc.category];
+            const Icon = proc.isZombie ? AlertTriangle : meta.icon;
             const isExpanded = expandedPid === proc.pid;
             const isKilling = killingPids.has(proc.pid);
             const isConfirming = confirmPid === proc.pid;
 
+            const subtitleParts = [proc.rawName];
+            if (proc.isZombie) {
+              subtitleParts.push("Parent exited");
+            } else if (proc.parentLabel) {
+              subtitleParts.push(`via ${proc.parentLabel}`);
+            } else if (proc.childCount > 1) {
+              subtitleParts.push(`${proc.childCount} processes`);
+            } else {
+              subtitleParts.push(meta.label);
+            }
+
             return (
               <div
                 key={proc.pid}
-                className={`group rounded-xl border transition-all ${
-                  proc.isZombie
-                    ? "border-amber-500/30 bg-amber-500/[0.05] hover:border-amber-500/50"
-                    : "border-white/[0.06] bg-white/[0.025] hover:border-white/[0.12] hover:bg-white/[0.04]"
-                }`}
+                className="ios-row group cursor-pointer"
+                style={{
+                  background: proc.isZombie ? "var(--st-row-zombie)" : undefined,
+                }}
+                onClick={() => setExpandedPid(isExpanded ? null : proc.pid)}
               >
-                <div className="flex items-center gap-2.5 px-2.5 py-2">
-                  {/* Expand chevron + Icon */}
-                  <button
-                    onClick={() =>
-                      setExpandedPid(isExpanded ? null : proc.pid)
-                    }
-                    className="flex items-center gap-1.5 text-left"
-                    title="Inspect command & working directory"
+                <div className="flex items-center gap-3 px-3.5 py-2.5">
+                  <div
+                    className={`ios-squircle ${proc.isZombie ? "sq-orange" : meta.cls}`}
                   >
-                    {isExpanded ? (
-                      <ChevronDown className="h-3.5 w-3.5 text-zinc-500" />
-                    ) : (
-                      <ChevronRight className="h-3.5 w-3.5 text-zinc-600 group-hover:text-zinc-400" />
-                    )}
-                    <span
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border ${
-                        proc.isZombie
-                          ? "border-amber-500/30 bg-amber-500/15 text-amber-400"
-                          : `${meta.bg} ${meta.color}`
-                      }`}
-                    >
-                      <Icon className="h-3.5 w-3.5" />
-                    </span>
-                  </button>
+                    <Icon className="h-[15px] w-[15px]" strokeWidth={2.2} />
+                  </div>
 
-                  {/* Name & metadata */}
-                  <button
-                    onClick={() =>
-                      setExpandedPid(isExpanded ? null : proc.pid)
-                    }
-                    className="min-w-0 flex-1 text-left"
-                  >
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
-                      <span className="truncate text-[13px] font-medium text-zinc-100">
+                      <span
+                        className="truncate text-[13.5px] font-medium tracking-tight"
+                        style={{ color: "var(--st-text-1)" }}
+                      >
                         {proc.displayName}
                       </span>
-                      <span
-                        className={`shrink-0 rounded px-1.5 py-0.2 text-[9.5px] font-semibold uppercase tracking-wide ${
-                          proc.isZombie
-                            ? "bg-amber-500/20 text-amber-300"
-                            : "bg-white/[0.06] text-zinc-400"
-                        }`}
-                      >
-                        {proc.isZombie ? "Zombie" : meta.label}
-                      </span>
-                    </div>
-                    <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-zinc-500">
-                      <span className="truncate font-mono text-[10.5px]">
-                        {proc.rawName}
-                      </span>
-                      {proc.parentLabel && (
-                        <>
-                          <span>·</span>
-                          <span
-                            className={
-                              proc.isZombie ? "text-amber-400/90" : "truncate"
-                            }
-                          >
-                            {proc.parentLabel}
-                          </span>
-                        </>
-                      )}
-                      {proc.childCount > 1 && (
-                        <>
-                          <span>·</span>
-                          <span>{proc.childCount} procs</span>
-                        </>
+                      {proc.isZombie && (
+                        <span
+                          className="shrink-0 rounded-full px-1.5 py-0.5 text-[9.5px] font-semibold leading-none"
+                          style={{
+                            background: "var(--st-orange-soft)",
+                            color: "var(--st-orange)",
+                          }}
+                        >
+                          Orphan
+                        </span>
                       )}
                     </div>
-                  </button>
+                    <div
+                      className="mt-0.5 truncate text-[11.5px]"
+                      style={{ color: "var(--st-text-3)" }}
+                    >
+                      {subtitleParts.join(" · ")}
+                    </div>
+                  </div>
 
-                  {/* RAM / CPU / Kill */}
+                  {/* Trailing metrics + Stop capsule */}
                   <div className="flex shrink-0 items-center gap-2">
-                    <div className="text-right font-mono tabular-nums">
-                      <div className="text-[12px] font-medium text-zinc-200">
+                    <div
+                      className={`text-right tabular-nums transition-opacity ${
+                        proc.isZombie || isConfirming
+                          ? ""
+                          : "group-hover:hidden"
+                      }`}
+                    >
+                      <div
+                        className="text-[12.5px] font-medium"
+                        style={{ color: "var(--st-text-1)" }}
+                      >
                         {formatBytes(proc.memoryBytes)}
                       </div>
-                      <div className="flex items-center justify-end gap-0.5 text-[10px] text-zinc-500">
-                        <Cpu className="h-2.5 w-2.5 opacity-70" />
+                      <div
+                        className="text-[10.5px]"
+                        style={{ color: "var(--st-text-3)" }}
+                      >
                         {proc.cpuPercent.toFixed(1)}%
                       </div>
                     </div>
 
                     <button
                       disabled={isKilling}
-                      onClick={() => handleKillClick(proc)}
-                      title={
-                        isConfirming
-                          ? "Click again to kill this IDE"
-                          : `Terminate ${proc.displayName} (PID ${proc.pid})`
-                      }
-                      className={`flex h-7 items-center justify-center rounded-lg border px-2 text-[11px] font-medium transition-all ${
-                        isConfirming
-                          ? "border-red-500/60 bg-red-500/25 text-red-200"
-                          : "border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:border-red-500/40 hover:bg-red-500/15 hover:text-red-300"
-                      } disabled:opacity-40`}
+                      onClick={(e) => handleStopClick(e, proc)}
+                      title={`Stop ${proc.displayName} (PID ${proc.pid})`}
+                      className={`rounded-full px-3 py-1 text-[11.5px] font-semibold transition-all active:scale-95 disabled:opacity-45 ${
+                        proc.isZombie || isConfirming
+                          ? "inline-flex items-center"
+                          : "hidden items-center group-hover:inline-flex"
+                      }`}
+                      style={{
+                        background: isConfirming
+                          ? "var(--st-red)"
+                          : "var(--st-red-soft)",
+                        color: isConfirming ? "#ffffff" : "var(--st-red)",
+                      }}
                     >
-                      {isKilling ? (
-                        <span className="h-3 w-3 animate-spin rounded-full border border-red-300 border-t-transparent" />
-                      ) : isConfirming ? (
-                        "Sure?"
-                      ) : (
-                        <Trash2 className="h-3.5 w-3.5" />
-                      )}
+                      {isKilling
+                        ? "…"
+                        : isConfirming
+                          ? "Confirm"
+                          : "Stop"}
                     </button>
                   </div>
                 </div>
 
-                {/* Expanded Inspector Drawer */}
+                {/* Expanded Inspector */}
                 {isExpanded && (
-                  <div className="border-t border-white/[0.06] bg-black/25 px-3 py-2 text-[11px] text-zinc-400">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10.5px] text-zinc-500">
+                  <div
+                    className="px-3.5 pb-3 pt-2 text-[11px]"
+                    style={{
+                      background: "var(--st-drawer-bg)",
+                      borderTop: "0.5px solid var(--st-divider)",
+                      color: "var(--st-text-2)",
+                    }}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div
+                      className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px] tabular-nums"
+                      style={{ color: "var(--st-text-3)" }}
+                    >
                       <span>PID {proc.pid}</span>
                       {proc.parentPid && <span>PPID {proc.parentPid}</span>}
-                      <span>Up {formatUptime(proc.uptimeSecs)}</span>
+                      <span>Uptime {formatUptime(proc.uptimeSecs)}</span>
                     </div>
                     {proc.zombieReason && (
-                      <p className="mt-1 text-[11px] font-medium text-amber-400">
-                        Flagged: {proc.zombieReason}
+                      <p
+                        className="mt-1 font-medium"
+                        style={{ color: "var(--st-orange)" }}
+                      >
+                        {proc.zombieReason}
                       </p>
                     )}
                     {proc.command && (
-                      <p className="mt-1.5 break-all rounded-md bg-black/40 p-1.5 font-mono text-[10px] leading-relaxed text-zinc-300 select-text">
+                      <p
+                        className="mt-1.5 break-all rounded-lg px-2 py-1.5 font-mono text-[10px] leading-relaxed select-text"
+                        style={{
+                          background: "var(--st-code-bg)",
+                          color: "var(--st-text-1)",
+                        }}
+                      >
                         {proc.command}
                       </p>
                     )}
                     {proc.cwd && (
-                      <p className="mt-1 truncate font-mono text-[10px] text-zinc-500">
-                        cwd: {proc.cwd}
+                      <p
+                        className="mt-1 truncate font-mono text-[10px]"
+                        style={{ color: "var(--st-text-3)" }}
+                      >
+                        {proc.cwd}
                       </p>
                     )}
                   </div>
