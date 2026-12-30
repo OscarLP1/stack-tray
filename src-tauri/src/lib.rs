@@ -1,4 +1,5 @@
 mod commands;
+mod diagnostics;
 mod placement;
 
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -14,12 +15,42 @@ use commands::{switch_placement_mode, update_tray_tooltip, AppState};
 use placement::{apply_placement_mode, load_saved_mode, position_main_popover, PlacementMode};
 
 static LAST_BLUR_MS: AtomicU64 = AtomicU64::new(0);
+static LAST_SHOW_MS: AtomicU64 = AtomicU64::new(0);
+
+/// Grace period after explicitly showing `main` (or switching placement mode) during which
+/// transient Windows 11 focus bounces (Explorer, Start Menu, MSI Finish, tray overflow, dock show)
+/// will NOT immediately hide the popover.
+const SHOW_FOCUS_GRACE_MS: u64 = 850;
+/// Debounce after clicking outside onto the tray icon or dock widget so a single click hides
+/// rather than immediately reopening the popover.
+const BLUR_REOPEN_DEBOUNCE_MS: u64 = 240;
 
 fn now_ms() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)
         .unwrap_or(0)
+}
+
+pub fn mark_main_shown() {
+    LAST_SHOW_MS.store(now_ms(), Ordering::Relaxed);
+}
+
+/// Unconditionally positions, shows, and focuses the main StackTray popover.
+/// Used on startup, single-instance re-launch, and explicit show actions.
+pub fn show_popover(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let mode = app.state::<AppState>().current_mode();
+        position_main_popover(app, &window, mode);
+        mark_main_shown();
+        let _ = window.unminimize();
+        if let Err(err) = window.show() {
+            diagnostics::log_error(&format!("Failed to show main window: {err}"));
+        }
+        let _ = window.set_focus();
+    } else {
+        diagnostics::log_warn("show_popover called but main window was not found");
+    }
 }
 
 pub fn toggle_popover(app: &AppHandle) {
@@ -31,21 +62,36 @@ pub fn toggle_popover(app: &AppHandle) {
 
         // Prevent immediate reopen if blur just fired from clicking the tray icon or dock pill
         let elapsed = now_ms().saturating_sub(LAST_BLUR_MS.load(Ordering::Relaxed));
-        if elapsed < 220 {
+        if elapsed < BLUR_REOPEN_DEBOUNCE_MS {
             return;
         }
 
-        let mode = app.state::<AppState>().current_mode();
-        position_main_popover(app, &window, mode);
-
-        let _ = window.show();
-        let _ = window.set_focus();
+        show_popover(app);
     }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    diagnostics::install_panic_hook();
+
+    let exe_display = std::env::current_exe()
+        .map(|p| p.display().to_string())
+        .unwrap_or_else(|_| "<unknown>".to_string());
+    diagnostics::log_info(&format!(
+        "Starting StackTray v{} ({} {}) from {}",
+        env!("CARGO_PKG_VERSION"),
+        std::env::consts::OS,
+        std::env::consts::ARCH,
+        exe_display
+    ));
+
+    let builder = tauri::Builder::default()
+        // Single-instance MUST be registered first so a second launch immediately wakes
+        // and focuses the existing StackTray window instead of spawning a duplicate tray icon.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            diagnostics::log_info("Second instance launched; focusing existing StackTray window");
+            show_popover(app);
+        }))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_positioner::init())
         .plugin(
@@ -59,11 +105,16 @@ pub fn run() {
         )
         .setup(|app| {
             let initial_mode = load_saved_mode(app.handle());
+            diagnostics::log_info(&format!("Loaded placement mode: {}", initial_mode.as_str()));
             app.manage(AppState::new(initial_mode));
 
-            // Register Alt+Shift+S global hotkey (non-fatal if already bound)
+            // Register Alt+Shift+S global hotkey (non-fatal if already bound by another app)
             let shortcut = Shortcut::new(Some(Modifiers::ALT | Modifiers::SHIFT), Code::KeyS);
-            let _ = app.global_shortcut().register(shortcut);
+            if let Err(err) = app.global_shortcut().register(shortcut) {
+                diagnostics::log_warn(&format!(
+                    "Could not register Alt+Shift+S global shortcut (non-fatal): {err}"
+                ));
+            }
 
             // Build Placement Mode submenu with checkmarks
             let mode_tray = CheckMenuItem::with_id(
@@ -216,20 +267,37 @@ pub fn run() {
                 })
                 .build(app)?;
 
-            // Auto-hide popover when clicking outside
+            diagnostics::log_info("System tray icon initialized");
+
+            // Auto-hide popover when clicking outside (with startup/show grace window)
             if let Some(window) = app.get_webview_window("main") {
                 let win_clone = window.clone();
-                window.on_window_event(move |event| {
-                    if let WindowEvent::Focused(false) = event {
-                        LAST_BLUR_MS.store(now_ms(), Ordering::Relaxed);
+                window.on_window_event(move |event| match event {
+                    WindowEvent::Focused(false) => {
+                        let since_show =
+                            now_ms().saturating_sub(LAST_SHOW_MS.load(Ordering::Relaxed));
+                        if since_show < SHOW_FOCUS_GRACE_MS {
+                            return;
+                        }
+                        if win_clone.is_visible().unwrap_or(false) {
+                            LAST_BLUR_MS.store(now_ms(), Ordering::Relaxed);
+                            let _ = win_clone.hide();
+                        }
+                    }
+                    WindowEvent::CloseRequested { api, .. } => {
+                        // Keep StackTray running in the tray if closed via Alt+F4;
+                        // explicit "Quit StackTray" exits cleanly via app.exit(0).
+                        api.prevent_close();
                         let _ = win_clone.hide();
                     }
+                    _ => {}
                 });
 
                 apply_placement_mode(app.handle(), initial_mode);
-                position_main_popover(app.handle(), &window, initial_mode);
-                let _ = window.show();
-                let _ = window.set_focus();
+                show_popover(app.handle());
+                diagnostics::log_info("Main StackTray window positioned and shown");
+            } else {
+                diagnostics::log_error("Main webview window missing during setup");
             }
 
             // Lightweight background heartbeat (every 6s) so tray tooltip & dock pill stay fresh even while main popover is hidden
@@ -271,7 +339,9 @@ pub fn run() {
             commands::docker_action,
             commands::hide_window,
             commands::quit_app,
-        ])
-        .run(tauri::generate_context!())
-        .expect("error while running StackTray");
+        ]);
+
+    if let Err(err) = builder.run(tauri::generate_context!()) {
+        diagnostics::report_startup_error(&err);
+    }
 }

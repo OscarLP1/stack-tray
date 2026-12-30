@@ -61,7 +61,7 @@ jobs:
             Ultra-lightweight Rust system tray monitor for AI agents, MCP servers, dev ports, and Docker containers.
 
             **Downloads:**
-            - **Windows (x64):** `.msi` official Windows Installer (~2.14 MB) or standalone portable `StackTray-windows-x64-portable.exe` (~3.84 MB)
+            - **Windows (x64):** `.msi` official Windows Installer (~2.15 MB) or standalone portable `StackTray-windows-x64-portable.exe` (~3.87 MB)
             - **macOS (Apple Silicon & Intel):** `.dmg`
             - **Linux (x64):** `.AppImage` or `.deb`
           releaseDraft: false

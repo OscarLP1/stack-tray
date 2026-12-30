@@ -27,11 +27,12 @@ impl Default for StackMonitor {
 
 impl StackMonitor {
     pub fn new() -> Self {
+        // Keep constructor lightweight so UI startup is instant; `snapshot()` runs the full
+        // process scan asynchronously on a background worker thread.
         let mut system = System::new_with_specifics(
             RefreshKind::nothing()
                 .with_cpu(CpuRefreshKind::everything())
-                .with_memory(MemoryRefreshKind::everything())
-                .with_processes(ProcessRefreshKind::everything()),
+                .with_memory(MemoryRefreshKind::everything()),
         );
         system.refresh_cpu_usage();
         Self {

@@ -320,8 +320,9 @@ pub fn extract_mcp_name(name_lower: &str, cmd_lower: &str, cmd_raw: &str) -> Opt
         let clean = token.trim_matches(|c| c == '"' || c == '\'');
         let lower = clean.to_lowercase();
 
-        if let Some(idx) = lower.find("@modelcontextprotocol/server-") {
-            let suffix = &clean[idx + "@modelcontextprotocol/server-".len()..];
+        const OFFICIAL_MCP_PREFIX: &str = "@modelcontextprotocol/server-";
+        if let Some(idx) = lower.find(OFFICIAL_MCP_PREFIX) {
+            let suffix = &lower[idx + OFFICIAL_MCP_PREFIX.len()..];
             let pkg = suffix.split(['@', '/']).next().unwrap_or(suffix).trim();
             if !pkg.is_empty() {
                 return Some(format!("{pkg}-mcp"));
@@ -558,6 +559,14 @@ mod tests {
             classify_ai_agent("opencode.exe", "opencode").as_deref(),
             Some("OpenCode")
         );
+    }
+
+    #[test]
+    fn handles_non_ascii_unicode_paths_without_panicking() {
+        // Turkish capital dotted I ('İ') expands in UTF-8 byte length when lowercased
+        let cmd = "node.exe C:\\Users\\İbrahim\\@modelcontextprotocol\\server-postgres\\index.js";
+        let name = extract_mcp_name("node.exe", &cmd.to_lowercase(), cmd);
+        assert_eq!(name.as_deref(), Some("postgres-mcp"));
     }
 
     #[test]

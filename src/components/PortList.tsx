@@ -118,7 +118,11 @@ export function PortList({ ports, query, killingPids, onKill }: PortListProps) {
 
                   {entry.url && (
                     <button
-                      onClick={() => void openExternalUrl(entry.url!)}
+                      onClick={() => {
+                        void openExternalUrl(entry.url!).catch(() => {
+                          // Prevent unhandled rejection if OS opener fails
+                        });
+                      }}
                       title={`Open ${entry.url}`}
                       className="st-circle-btn flex h-7 w-7 items-center justify-center rounded-full"
                     >

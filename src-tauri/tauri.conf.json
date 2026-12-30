@@ -37,6 +37,11 @@
     "category": "DeveloperTool",
     "shortDescription": "Lightweight Rust system tray monitor for AI agents, MCP servers, dev ports, and Docker.",
     "longDescription": "StackTray is a lightweight native desktop monitor built in Rust and Tauri v2 that translates background processes into AI coding agents, MCP servers, active dev ports, and Docker containers.",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "skip"
+      }
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

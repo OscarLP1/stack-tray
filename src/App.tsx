@@ -109,7 +109,11 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
-    void getPlacementMode().then(setPlacement);
+    void getPlacementMode()
+      .then(setPlacement)
+      .catch(() => {
+        // Fallback to default tray mode if IPC is unavailable
+      });
     if (!isTauriRuntime()) return;
     const unlistenPromise = listen<PlacementMode>(
       "placement-mode-changed",
@@ -274,9 +278,16 @@ export default function App() {
   const handleSelectPlacement = async (next: PlacementMode) => {
     setPlacement(next);
     setPlacementMenuOpen(false);
-    await setPlacementMode(next);
-    const opt = PLACEMENT_OPTIONS.find((o) => o.id === next);
-    if (opt) showToast(`Placement: ${opt.label}`);
+    try {
+      await setPlacementMode(next);
+      const opt = PLACEMENT_OPTIONS.find((o) => o.id === next);
+      if (opt) showToast(`Placement: ${opt.label}`);
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "Failed to switch placement mode",
+        "err"
+      );
+    }
   };
 
   const summary = snapshot?.summary;
