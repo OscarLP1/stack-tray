@@ -1,4 +1,4 @@
-﻿# StackTray Windows 1-line Installer
+# StackTray Windows 1-line Installer
 # Usage: irm https://raw.githubusercontent.com/OscarLP1/stack-tray/main/scripts/install.ps1 | iex
 
 $ErrorActionPreference = "Stop"

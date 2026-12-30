@@ -1,7 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import {
   Check,
-  Layers,
   LayoutPanelTop,
   Moon,
   Pause,
@@ -13,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import appIconUrl from "./assets/icon.png";
 import {
   cleanZombies,
   dockerAction,
@@ -313,12 +313,11 @@ export default function App() {
           className="flex items-center justify-between px-4 pb-3 pt-4"
         >
           <div className="flex items-center gap-2.5">
-            <div
-              className="ios-squircle sq-green"
-              style={{ width: 26, height: 26, borderRadius: 7.5 }}
-            >
-              <Layers className="h-3.5 w-3.5" strokeWidth={2.3} />
-            </div>
+            <img
+              src={appIconUrl}
+              alt="StackTray"
+              className="h-7 w-7 rounded-[7.5px] shadow-sm"
+            />
             <h1
               className="text-[15.5px] font-semibold tracking-tight"
               style={{ color: "var(--st-text-1)" }}
