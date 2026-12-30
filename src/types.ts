@@ -89,3 +89,9 @@ export interface CleanupReport {
 
 export type DockerAction = "start" | "stop" | "restart";
 export type ActiveTab = "ai" | "ports" | "docker";
+export type PlacementMode =
+  | "tray"
+  | "bottom_pill"
+  | "right_edge"
+  | "top_notch_right"
+  | "top_notch_center";

@@ -1,24 +1,50 @@
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
-use tauri::{AppHandle, Manager, State};
+use tauri::menu::CheckMenuItem;
+use tauri::{AppHandle, Emitter, Manager, State, Wry};
 
-use stack_tray_core::models::{CleanupReport, DockerAction, KillResult, SystemSnapshot};
+use stack_tray_core::models::{
+    CleanupReport, DockerAction, KillResult, StackSummary, SystemSnapshot,
+};
 use stack_tray_core::StackMonitor;
+
+use crate::placement::{apply_placement_mode, PlacementMode};
+use crate::toggle_popover;
 
 pub struct AppState {
     pub monitor: Arc<Mutex<StackMonitor>>,
+    pub placement: Mutex<PlacementMode>,
+    pub last_summary: Mutex<Option<StackSummary>>,
+    pub theme: Mutex<String>,
+    pub mode_menu_items: Mutex<HashMap<String, CheckMenuItem<Wry>>>,
 }
 
 impl AppState {
-    pub fn new() -> Self {
+    pub fn new(initial_mode: PlacementMode) -> Self {
         Self {
             monitor: Arc::new(Mutex::new(StackMonitor::new())),
+            placement: Mutex::new(initial_mode),
+            last_summary: Mutex::new(None),
+            theme: Mutex::new("dark".to_string()),
+            mode_menu_items: Mutex::new(HashMap::new()),
         }
     }
-}
 
-impl Default for AppState {
-    fn default() -> Self {
-        Self::new()
+    pub fn current_mode(&self) -> PlacementMode {
+        self.placement
+            .lock()
+            .map(|g| *g)
+            .unwrap_or(PlacementMode::Tray)
+    }
+
+    pub fn sync_menu_checks(&self, active: PlacementMode) {
+        if let Ok(items) = self.mode_menu_items.lock() {
+            for mode in PlacementMode::all() {
+                if let Some(item) = items.get(mode.menu_id()) {
+                    let _ = item.set_checked(*mode == active);
+                }
+            }
+        }
     }
 }
 
@@ -49,6 +75,15 @@ pub fn update_tray_tooltip(app: &AppHandle, snap: &SystemSnapshot) {
     }
 }
 
+pub fn switch_placement_mode(app: &AppHandle, mode: PlacementMode) {
+    let state = app.state::<AppState>();
+    if let Ok(mut guard) = state.placement.lock() {
+        *guard = mode;
+    }
+    state.sync_menu_checks(mode);
+    apply_placement_mode(app, mode);
+}
+
 #[tauri::command]
 pub async fn get_snapshot(
     include_docker_stats: bool,
@@ -65,8 +100,49 @@ pub async fn get_snapshot(
     .await
     .map_err(|e| format!("Background scan failed: {e}"))??;
 
+    if let Ok(mut guard) = state.last_summary.lock() {
+        *guard = Some(snapshot.summary.clone());
+    }
     update_tray_tooltip(&app, &snapshot);
+    let _ = app.emit("stack-summary-updated", &snapshot.summary);
     Ok(snapshot)
+}
+
+#[tauri::command]
+pub fn get_cached_summary(state: State<'_, AppState>) -> Option<StackSummary> {
+    state.last_summary.lock().ok().and_then(|g| g.clone())
+}
+
+#[tauri::command]
+pub fn get_placement_mode(state: State<'_, AppState>) -> PlacementMode {
+    state.current_mode()
+}
+
+#[tauri::command]
+pub fn set_placement_mode(mode: PlacementMode, app: AppHandle) {
+    switch_placement_mode(&app, mode);
+}
+
+#[tauri::command]
+pub fn toggle_main_popover(app: AppHandle) {
+    toggle_popover(&app);
+}
+
+#[tauri::command]
+pub fn sync_theme(theme: String, state: State<'_, AppState>, app: AppHandle) {
+    if let Ok(mut guard) = state.theme.lock() {
+        *guard = theme.clone();
+    }
+    let _ = app.emit("theme-changed", theme);
+}
+
+#[tauri::command]
+pub fn get_theme(state: State<'_, AppState>) -> String {
+    state
+        .theme
+        .lock()
+        .map(|g| g.clone())
+        .unwrap_or_else(|_| "dark".to_string())
 }
 
 #[tauri::command]

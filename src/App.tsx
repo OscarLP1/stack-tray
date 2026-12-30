@@ -1,5 +1,8 @@
+import { listen } from "@tauri-apps/api/event";
 import {
+  Check,
   Layers,
+  LayoutPanelTop,
   Moon,
   Pause,
   Play,
@@ -14,10 +17,14 @@ import {
   cleanZombies,
   dockerAction,
   formatBytes,
+  getPlacementMode,
   getSnapshot,
   hideWindow,
+  isTauriRuntime,
   killProcess,
   quitApp,
+  setPlacementMode,
+  syncTheme,
 } from "./api";
 import { AiAgentList } from "./components/AiAgentList";
 import { BentoHeader } from "./components/BentoHeader";
@@ -28,9 +35,19 @@ import type {
   AiProcess,
   DockerAction,
   DockerContainer,
+  PlacementMode,
   PortEntry,
   SystemSnapshot,
 } from "./types";
+
+const PLACEMENT_OPTIONS: { id: PlacementMode; label: string; hint: string }[] =
+  [
+    { id: "tray", label: "System Tray Only", hint: "Default · hidden until clicked" },
+    { id: "bottom_pill", label: "Bottom Mini-Pill", hint: "Floating Live Activity" },
+    { id: "right_edge", label: "Right Edge Slide-Over", hint: "Minimal edge handle" },
+    { id: "top_notch_right", label: "Top Notch (Right)", hint: "Beside center notch" },
+    { id: "top_notch_center", label: "Top Notch (Center)", hint: "Classic top center" },
+  ];
 
 const POLL_INTERVAL_MS = 3500;
 const THEME_STORAGE_KEY = "stacktray-theme";
@@ -62,6 +79,8 @@ function isShowcaseMode(): boolean {
 
 export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
+  const [placement, setPlacement] = useState<PlacementMode>("tray");
+  const [placementMenuOpen, setPlacementMenuOpen] = useState(false);
   const [snapshot, setSnapshot] = useState<SystemSnapshot | null>(null);
   const [activeTab, setActiveTab] = useState<ActiveTab>(getInitialTab);
   const [query, setQuery] = useState("");
@@ -81,12 +100,25 @@ export default function App() {
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle("dark", theme === "dark");
+    void syncTheme(theme);
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, theme);
     } catch {
       // ignore storage errors
     }
   }, [theme]);
+
+  useEffect(() => {
+    void getPlacementMode().then(setPlacement);
+    if (!isTauriRuntime()) return;
+    const unlistenPromise = listen<PlacementMode>(
+      "placement-mode-changed",
+      (ev) => setPlacement(ev.payload)
+    );
+    return () => {
+      void unlistenPromise.then((fn) => fn());
+    };
+  }, []);
 
   const showToast = useCallback((text: string, tone: "ok" | "err" = "ok") => {
     setToast({ text, tone });
@@ -239,6 +271,14 @@ export default function App() {
     }
   };
 
+  const handleSelectPlacement = async (next: PlacementMode) => {
+    setPlacement(next);
+    setPlacementMenuOpen(false);
+    await setPlacementMode(next);
+    const opt = PLACEMENT_OPTIONS.find((o) => o.id === next);
+    if (opt) showToast(`Placement: ${opt.label}`);
+  };
+
   const summary = snapshot?.summary;
   const showcase = isShowcaseMode();
 
@@ -287,7 +327,23 @@ export default function App() {
             </h1>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="relative flex items-center gap-1.5">
+            <button
+              onClick={() => setPlacementMenuOpen((open) => !open)}
+              title="Placement Mode (Tray / Mini-Pill / Slide-Over / Notch)"
+              className="st-circle-btn flex h-7 w-7 items-center justify-center rounded-full"
+              style={
+                placementMenuOpen
+                  ? {
+                      background: "var(--st-blue-soft)",
+                      color: "var(--st-blue)",
+                    }
+                  : undefined
+              }
+            >
+              <LayoutPanelTop className="h-3.5 w-3.5" />
+            </button>
+
             <button
               onClick={() =>
                 setTheme((prev) => (prev === "dark" ? "light" : "dark"))
@@ -319,6 +375,60 @@ export default function App() {
             >
               <Power className="h-3.5 w-3.5" />
             </button>
+
+            {placementMenuOpen && (
+              <div
+                className="st-shell absolute right-0 top-9 z-50 w-60 overflow-hidden rounded-[16px] p-1.5 shadow-2xl"
+                onMouseLeave={() => setPlacementMenuOpen(false)}
+              >
+                <div
+                  className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider"
+                  style={{ color: "var(--st-text-3)" }}
+                >
+                  Placement Mode
+                </div>
+                {PLACEMENT_OPTIONS.map((opt) => {
+                  const active = placement === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      onClick={() => void handleSelectPlacement(opt.id)}
+                      className="flex w-full items-center justify-between rounded-[11px] px-2.5 py-1.5 text-left transition-colors"
+                      style={{
+                        background: active
+                          ? "var(--st-blue-soft)"
+                          : "transparent",
+                      }}
+                    >
+                      <div className="min-w-0">
+                        <div
+                          className="text-[12px] font-medium"
+                          style={{
+                            color: active
+                              ? "var(--st-blue)"
+                              : "var(--st-text-1)",
+                          }}
+                        >
+                          {opt.label}
+                        </div>
+                        <div
+                          className="text-[10px]"
+                          style={{ color: "var(--st-text-3)" }}
+                        >
+                          {opt.hint}
+                        </div>
+                      </div>
+                      {active && (
+                        <Check
+                          className="h-3.5 w-3.5 shrink-0"
+                          style={{ color: "var(--st-blue)" }}
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </header>
 

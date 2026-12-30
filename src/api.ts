@@ -4,6 +4,8 @@ import type {
   CleanupReport,
   DockerAction,
   KillResult,
+  PlacementMode,
+  StackSummary,
   SystemSnapshot,
 } from "./types";
 
@@ -80,6 +82,42 @@ export async function quitApp(): Promise<void> {
   if (isTauriRuntime()) {
     await invoke("quit_app");
   }
+}
+
+export async function getPlacementMode(): Promise<PlacementMode> {
+  if (!isTauriRuntime()) return "tray";
+  return invoke<PlacementMode>("get_placement_mode");
+}
+
+export async function setPlacementMode(mode: PlacementMode): Promise<void> {
+  if (isTauriRuntime()) {
+    await invoke("set_placement_mode", { mode });
+  }
+}
+
+export async function toggleMainPopover(): Promise<void> {
+  if (isTauriRuntime()) {
+    await invoke("toggle_main_popover");
+  }
+}
+
+export async function getCachedSummary(): Promise<StackSummary | null> {
+  if (!isTauriRuntime()) {
+    return buildDemoSnapshot().summary;
+  }
+  return invoke<StackSummary | null>("get_cached_summary");
+}
+
+export async function syncTheme(theme: "dark" | "light"): Promise<void> {
+  if (isTauriRuntime()) {
+    await invoke("sync_theme", { theme });
+  }
+}
+
+export async function getSyncedTheme(): Promise<"dark" | "light"> {
+  if (!isTauriRuntime()) return "dark";
+  const t = await invoke<string>("get_theme");
+  return t === "light" ? "light" : "dark";
 }
 
 export function formatBytes(bytes: number): string {
