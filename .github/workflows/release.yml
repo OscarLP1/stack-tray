@@ -37,11 +37,11 @@ jobs:
         with:
           targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
-      - name: Install Linux webkit/tray dependencies
+      - name: Install Linux webkit/tray/hotkey dependencies
         if: matrix.platform == 'ubuntu-22.04'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libxdo-dev libssl-dev
 
       - uses: Swatinem/rust-cache@v2
 
@@ -55,7 +55,25 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: "StackTray v__VERSION__"
-          releaseBody: "Download the native binary for your platform below."
-          releaseDraft: true
+          releaseBody: |
+            ### StackTray v__VERSION__
+
+            Ultra-lightweight Rust system tray monitor for AI agents, MCP servers, dev ports, and Docker containers.
+
+            **Downloads:**
+            - **Windows (x64):** `.exe` installer (NSIS), `.msi` installer, or standalone portable `StackTray-windows-x64-portable.exe` (~3.75 MB)
+            - **macOS (Apple Silicon & Intel):** `.dmg`
+            - **Linux (x64):** `.AppImage` or `.deb`
+          releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
+
+      - name: Upload standalone portable Windows .exe
+        if: matrix.platform == 'windows-latest'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "v0.1.0" }
+          Copy-Item "target\release\stack-tray.exe" "StackTray-windows-x64-portable.exe"
+          gh release upload $tag "StackTray-windows-x64-portable.exe" --clobber

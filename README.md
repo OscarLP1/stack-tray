@@ -10,6 +10,7 @@ Untangle invisible `node.exe` / `python.exe` processes into **AI Agents, MCP ser
 ![License](https://img.shields.io/badge/license-MIT-emerald)
 ![Rust](https://img.shields.io/badge/rust-1.80%2B-orange)
 ![Tauri](https://img.shields.io/badge/tauri-v2-cyan)
+[![Download](https://img.shields.io/github/v/release/OscarLP1/stack-tray?label=download&color=0a84ff)](https://github.com/OscarLP1/stack-tray/releases/latest)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-blue)
 
 <br />
@@ -29,7 +30,8 @@ When coding with AI agents (Claude Code, OpenCode, Cursor, Codex, Ollama, LM Stu
 
 | Metric | Typical Electron Monitor | StackTray (Rust + Tauri v2) |
 | :--- | :--- | :--- |
-| **Binary size (Windows x64)** | ~140–220 MB | **3.75 MB** (LTO + stripped) |
+| **Windows installer (NSIS `.exe`)** | ~85–140 MB | **1.41 MB** |
+| **Standalone binary (Windows x64)** | ~140–220 MB | **3.75 MB** (LTO + stripped) |
 | **Bundled browser engine** | Chromium (~120 MB) | **None** (uses OS WebView2 / WKWebView) |
 | **Core engine** | JS / Node subprocesses | **Pure Rust** (`sysinfo` + native `listeners`) |
 | **Full scan (AI + Ports + Docker)** | 1–3 s | **< 250 ms** |
@@ -72,7 +74,17 @@ stack-tray/
 
 ---
 
-## Quick Start (Development)
+## Download
+
+Grab the prebuilt native binary from [**GitHub Releases**](https://github.com/OscarLP1/stack-tray/releases/latest):
+
+- **Windows (x64):** `StackTray_0.1.0_x64-setup.exe` (**1.41 MB** installer) or `StackTray-windows-x64-portable.exe` (**3.75 MB** standalone)
+- **macOS (Apple Silicon / Intel):** `.dmg`
+- **Linux (x64):** `.AppImage` / `.deb`
+
+---
+
+## Quick Start (Build from Source)
 
 ### Prerequisites
 - [Rust](https://rustup.rs/) (stable)
