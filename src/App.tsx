@@ -37,9 +37,21 @@ import type {
 
 const POLL_INTERVAL_MS = 3500;
 
+function getInitialTab(): ActiveTab {
+  if (typeof window === "undefined") return "ai";
+  const tab = new URLSearchParams(window.location.search).get("tab");
+  if (tab === "ports" || tab === "docker" || tab === "ai") return tab;
+  return "ai";
+}
+
+function isShowcaseMode(): boolean {
+  if (typeof window === "undefined") return false;
+  return new URLSearchParams(window.location.search).get("showcase") === "1";
+}
+
 export default function App() {
   const [snapshot, setSnapshot] = useState<SystemSnapshot | null>(null);
-  const [activeTab, setActiveTab] = useState<ActiveTab>("ai");
+  const [activeTab, setActiveTab] = useState<ActiveTab>(getInitialTab);
   const [query, setQuery] = useState("");
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [autoPoll, setAutoPoll] = useState(true);
@@ -213,29 +225,42 @@ export default function App() {
       )
     : 0;
 
+  const showcase = isShowcaseMode();
+
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden rounded-2xl border border-white/[0.11] bg-[#0b0d12]/[0.97] text-zinc-100 shadow-2xl">
-      {/* Top Header */}
-      <header
-        data-tauri-drag-region
-        className="flex items-center justify-between border-b border-white/[0.07] px-3.5 py-2.5"
+    <div
+      className={
+        showcase
+          ? "flex h-full w-full items-center justify-center bg-[#06080c] p-5"
+          : "h-full w-full"
+      }
+    >
+      <div
+        className={`flex h-full w-full flex-col overflow-hidden rounded-2xl border border-white/[0.11] bg-[#0b0d12]/[0.97] text-zinc-100 shadow-2xl ${
+          showcase ? "max-h-[600px] max-w-[440px] shadow-[0_24px_70px_rgba(0,0,0,0.75)]" : ""
+        }`}
       >
-        <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500/25 to-cyan-500/20 ring-1 ring-emerald-400/35">
-            <Layers className="h-3.5 w-3.5 text-emerald-400" />
-          </div>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <h1 className="text-[13px] font-semibold tracking-tight text-zinc-100">
-                StackTray
-              </h1>
-              {!isTauriRuntime() && (
-                <span className="rounded bg-amber-500/15 px-1 py-0.2 text-[9px] font-semibold uppercase text-amber-300">
-                  Demo
-                </span>
-              )}
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]" />
+        {/* Top Header */}
+        <header
+          data-tauri-drag-region
+          className="flex items-center justify-between border-b border-white/[0.07] px-3.5 py-2.5"
+        >
+          <div className="flex items-center gap-2">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500/25 to-cyan-500/20 ring-1 ring-emerald-400/35">
+              <Layers className="h-3.5 w-3.5 text-emerald-400" />
             </div>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <h1 className="text-[13px] font-semibold tracking-tight text-zinc-100">
+                  StackTray
+                </h1>
+                {!isTauriRuntime() && !showcase && (
+                  <span className="rounded bg-amber-500/15 px-1 py-0.2 text-[9px] font-semibold uppercase text-amber-300">
+                    Demo
+                  </span>
+                )}
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399]" />
+              </div>
             <p className="font-mono text-[10px] text-zinc-500 tabular-nums">
               {summary
                 ? `${formatBytes(summary.trackedMemoryBytes)} dev stack`
@@ -247,7 +272,7 @@ export default function App() {
         {/* Host Telemetry + Controls */}
         <div className="flex items-center gap-1.5">
           {snapshot && (
-            <div className="mr-1 hidden items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.03] px-2 py-1 font-mono text-[10px] text-zinc-400 tabular-nums sm:flex">
+            <div className="mr-1 flex items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.03] px-2 py-1 font-mono text-[10px] text-zinc-400 tabular-nums">
               <span className="flex items-center gap-1">
                 <Activity className="h-3 w-3 text-emerald-400" />
                 {snapshot.hostCpuPercent.toFixed(0)}%
@@ -434,6 +459,7 @@ export default function App() {
           )}
         </button>
       </footer>
+      </div>
     </div>
   );
 }

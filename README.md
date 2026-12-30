@@ -12,6 +12,11 @@ Untangle invisible `node.exe` / `python.exe` processes into **AI Agents, MCP ser
 ![Tauri](https://img.shields.io/badge/tauri-v2-cyan)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-blue)
 
+<br />
+<br />
+
+<img src="docs/hero-preview.png" alt="StackTray — AI Agents & MCPs, Smart Dev Ports, and Live Docker Control" width="100%" />
+
 </div>
 
 ---
@@ -37,7 +42,26 @@ When coding with AI agents (Claude Code, OpenCode, Cursor, Codex, Ollama, LM Stu
 - **Live Docker Control** — View running/stopped containers, mapped ports, and live CPU/RAM with 1-click **Start / Stop / Restart** (zero flashing terminal windows on Windows).
 - **Keyboard-First** — Press `Alt+Shift+S` from anywhere, `/` to search, `1`/`2`/`3` to switch tabs, `R` to refresh, `Esc` to hide.
 
-> 💡 *Before launching on Hacker News / Reddit / X, record a 15-second GIF of StackTray popping up from your tray and killing a zombie MCP/port, save it as `docs/demo.gif`, and embed it right here!*
+---
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="docs/screenshot-ai.png" alt="AI Agents and Zombie MCP Reaper" />
+      <br /><sub><b>AI Agents &amp; Zombie MCPs</b></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshot-ports.png" alt="Smart Dev Ports and Project Detection" />
+      <br /><sub><b>Smart Dev Ports</b></sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="docs/screenshot-docker.png" alt="Live Docker Container Control" />
+      <br /><sub><b>Live Docker Control</b></sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
