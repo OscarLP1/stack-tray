@@ -1,0 +1,19 @@
+# Rust / Cargo
+/target
+
+# Node / Frontend
+/node_modules
+/dist
+*.local
+
+# Tauri
+/src-tauri/target
+/src-tauri/gen/schemas
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
