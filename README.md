@@ -10,8 +10,8 @@ Untangle invisible `node.exe` / `python.exe` processes into **AI Agents, MCP ser
 ![License](https://img.shields.io/badge/license-MIT-emerald)
 ![Rust](https://img.shields.io/badge/rust-1.80%2B-orange)
 ![Tauri](https://img.shields.io/badge/tauri-v2-cyan)
-[![Download Windows Installer](https://img.shields.io/badge/Windows%20Installer%20(.msi)-2.15%20MB-0a84ff)](https://github.com/OscarLP1/stack-tray/raw/main/releases/StackTray_0.1.0_x64_en-US.msi)
-[![Download Portable](https://img.shields.io/badge/Windows%20Portable%20(.exe)-3.87%20MB-32d74b)](https://github.com/OscarLP1/stack-tray/raw/main/releases/StackTray-windows-x64-portable.exe)
+[![Download Windows Portable](https://img.shields.io/badge/Windows%20Portable%20(.exe)-3.87%20MB-0a84ff)](https://github.com/OscarLP1/stack-tray/raw/main/releases/StackTray-windows-x64-portable.exe)
+[![Download Windows ZIP](https://img.shields.io/badge/Windows%20ZIP-1.78%20MB-32d74b)](https://github.com/OscarLP1/stack-tray/raw/main/releases/StackTray-0.1.0-windows-x64.zip)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-blue)
 
 <br />
@@ -31,11 +31,11 @@ Pick whichever method fits your workflow:
 
 | Download | Size | Description |
 | :--- | :---: | :--- |
-| [**`StackTray_0.1.0_x64_en-US.msi`**](https://github.com/OscarLP1/stack-tray/raw/main/releases/StackTray_0.1.0_x64_en-US.msi) | **2.15 MB** | Official Windows Installer (`.msi` — Start Menu shortcut, clean uninstall, zero Defender warnings) |
 | [**`StackTray-windows-x64-portable.exe`**](https://github.com/OscarLP1/stack-tray/raw/main/releases/StackTray-windows-x64-portable.exe) | **3.87 MB** | Standalone portable `.exe` — double-click and run, zero install |
-| [**GitHub Releases (Windows / macOS / Linux)**](https://github.com/OscarLP1/stack-tray/releases) | — | Prebuilt `.msi`, `.dmg` (Apple Silicon & Intel), `.AppImage` & `.deb` |
+| [**`StackTray-0.1.0-windows-x64.zip`**](https://github.com/OscarLP1/stack-tray/raw/main/releases/StackTray-0.1.0-windows-x64.zip) | **1.78 MB** | Compressed portable archive containing `StackTray.exe` |
+| [**GitHub Releases (Windows / macOS / Linux)**](https://github.com/OscarLP1/stack-tray/releases) | — | Automated builds for Windows (`.msi`), macOS (`.dmg`), and Linux (`.AppImage` / `.deb`) |
 
-> **Security & Verification:** Both Windows binaries are scanned clean with Windows Defender (`0 threats`) and verifiable via [`releases/SHA256SUMS.txt`](releases/SHA256SUMS.txt). Because StackTray is an independent open-source project without a paid Authenticode certificate yet, Windows SmartScreen may show *"Unknown publisher"* on first launch — click **More info → Run anyway** (or build from source below).
+> **Want a Start Menu shortcut + `PATH` install?** Use the **PowerShell 1-liner** or **Scoop** right below (clean install without unsigned `.msi` browser warnings). Verify all downloads with [`releases/SHA256SUMS.txt`](releases/SHA256SUMS.txt). Because StackTray is an independent open-source project without a paid Authenticode certificate yet, Windows SmartScreen may show *"Unknown publisher"* on first launch — click **More info → Run anyway** (or build from source below).
 
 ### 2. PowerShell One-Liner (Windows)
 
@@ -76,7 +76,7 @@ When coding with AI agents (Claude Code, OpenCode, Cursor, Codex, Ollama, LM Stu
 
 | Metric | Typical Electron Monitor | StackTray (Rust + Tauri v2) |
 | :--- | :--- | :--- |
-| **Windows installer (`.msi`)** | ~85–140 MB | **2.15 MB** |
+| **Compressed download (`.zip`)** | ~85–140 MB | **1.78 MB** |
 | **Standalone binary (Windows x64)** | ~140–220 MB | **3.87 MB** (LTO + stripped) |
 | **Bundled browser engine** | Chromium (~120 MB) | **None** (uses OS WebView2 / WKWebView) |
 | **Core engine** | JS / Node subprocesses | **Pure Rust** (`sysinfo` + native `listeners`) |

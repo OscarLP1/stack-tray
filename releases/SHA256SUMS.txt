@@ -1,2 +1,2 @@
-﻿e19c83e0d69ae5ce67d2c5113772fdcaf693dda9b8322e5e115e7334ec7e5b86  StackTray_0.1.0_x64_en-US.msi
 3aedc434bad3ac72db6aef8127056316a776fec7ae241c4a8cf64ca062a91a49  StackTray-windows-x64-portable.exe
+db26f5f03706531106470fd98d90d782ef2a33ca3c21b059c1f9e1beccadc025  StackTray-0.1.0-windows-x64.zip
